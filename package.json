@@ -1,0 +1,32 @@
+{
+  "name": "kopdes-merah-putih",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "bun@1.4.0",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "typecheck": "turbo run typecheck",
+    "test": "bun test packages/shared/src scripts/check-boundaries.test.ts",
+    "test:db": "bun test packages/db/src/__tests__",
+    "test:all": "bun test",
+    "check:boundaries": "bun test scripts/check-boundaries.test.ts",
+    "db:generate": "bun --filter @kopdes/db db:generate",
+    "db:migrate": "bun --filter @kopdes/db db:migrate",
+    "db:seed": "bun --filter @kopdes/db db:seed",
+    "db:reset": "bun --filter @kopdes/db db:reset",
+    "infra:up": "docker compose up -d postgres redis",
+    "infra:down": "docker compose down",
+    "infra:logs": "docker compose logs -f postgres redis"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "1.9.4",
+    "@types/bun": "latest",
+    "turbo": "^2.5.0",
+    "typescript": "^5.8.0"
+  }
+}

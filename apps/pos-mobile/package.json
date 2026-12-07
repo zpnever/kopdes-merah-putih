@@ -1,0 +1,14 @@
+{
+  "name": "@kopdes/pos-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kopdes/api-client": "workspace:*",
+    "@kopdes/shared": "workspace:*",
+    "@kopdes/ui": "workspace:*"
+  }
+}

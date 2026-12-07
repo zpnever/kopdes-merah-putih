@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build artifacts & caches
+.turbo/
+.next/
+out/
+dist/
+build/
+.expo/
+*.tsbuildinfo
+coverage/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Local uploads & backups
+uploads/
+*.sql.gz
+*.dump
+
+# Logs & OS
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

@@ -1,0 +1,83 @@
+{
+  "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "ignoreUnknown": false,
+    "ignore": [
+      "node_modules",
+      ".next",
+      ".turbo",
+      ".expo",
+      "dist",
+      "coverage",
+      "bun.lock",
+      "packages/db/migrations"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "organizeImports": {
+    "enabled": true
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true,
+      "style": {
+        "noNonNullAssertion": "warn",
+        "useImportType": "error"
+      },
+      "suspicious": {
+        "noExplicitAny": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "include": ["apps/web-public/**"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@kopdes/api-client/internal": "BR-10 violation: web-public dilarang mengimpor internal API client.",
+                  "@kopdes/db": "BR-10 violation: web-public dilarang mengakses DB secara langsung.",
+                  "@kopdes/db/internal": "BR-10 violation: web-public dilarang mengakses internal DB pool.",
+                  "@kopdes/db/public": "BR-10 violation: web-public harus mengakses data lewat /api/v1/public/*."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "include": ["apps/api/src/modules/public/**"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@kopdes/db": "BR-10 violation: modul publik hanya boleh mengimpor @kopdes/db/public.",
+                  "@kopdes/db/internal": "BR-10 violation: modul publik dilarang mengimpor internalRwDb."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

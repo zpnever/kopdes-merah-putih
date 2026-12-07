@@ -1,0 +1,16 @@
+{
+  "name": "@kopdes/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./public": "./src/publicClient.ts",
+    "./internal": "./src/internalClient.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kopdes/shared": "workspace:*"
+  }
+}

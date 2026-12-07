@@ -1,0 +1,21 @@
+{
+  "name": "@kopdes/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./enums": "./src/enums.ts",
+    "./constants": "./src/constants.ts",
+    "./format": "./src/format.ts",
+    "./rules": "./src/rules.ts",
+    "./schemas": "./src/schemas/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test src"
+  },
+  "dependencies": {
+    "zod": "^3.24.2"
+  }
+}

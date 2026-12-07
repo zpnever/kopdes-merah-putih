@@ -1,0 +1,53 @@
+name: kopdes-merah-putih
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: kopdes-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-kopdes}
+      POSTGRES_USER: ${POSTGRES_USER:-kopdes_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kopdes_admin_dev_only}
+      DATABASE_APP_PASSWORD: ${DATABASE_APP_PASSWORD:-kopdes_app_rw_dev_only}
+      DATABASE_PUBLIC_PASSWORD: ${DATABASE_PUBLIC_PASSWORD:-kopdes_public_ro_dev_only}
+      TZ: UTC
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - kopdes_pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kopdes_admin} -d ${POSTGRES_DB:-kopdes}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    networks:
+      - kopdes-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: kopdes-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - kopdes_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - kopdes-net
+
+volumes:
+  kopdes_pgdata:
+  kopdes_redisdata:
+  kopdes_uploads:
+
+networks:
+  kopdes-net:
+    driver: bridge

@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Kopdes Merah Putih POS",
+    "slug": "kopdes-pos-mobile",
+    "version": "0.1.0",
+    "orientation": "landscape",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "id.kopdesmerahputih.pos",
+      "minSdkVersion": 26,
+      "adaptiveIcon": {
+        "backgroundColor": "#C81E1E"
+      }
+    },
+    "extra": {
+      "targetFormFactor": "android-tablet-landscape",
+      "notes": "TBD-10: Android 8.0+ Tablet landscape split-pane. Dependensi native Expo dipasang penuh pada Phase 3."
+    }
+  }
+}
