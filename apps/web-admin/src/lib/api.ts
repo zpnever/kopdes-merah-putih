@@ -36,9 +36,16 @@ export async function apiRequest<T>(
     skipAuthRefresh?: boolean;
   } = {},
 ): Promise<SuccessEnvelope<T>> {
+  const serializedBody =
+    options.body === undefined
+      ? undefined
+      : options.body instanceof FormData
+        ? options.body
+        : JSON.stringify(options.body);
+
   const init: RequestInit = {
     method: options.method ?? "GET",
-    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+    ...(serializedBody !== undefined ? { body: serializedBody } : {}),
   };
 
   try {

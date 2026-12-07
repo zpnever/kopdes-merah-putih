@@ -9,6 +9,7 @@ import {
   hitungRealisasiAnggaran,
   hitungSkorKepatuhan,
   isHargaUsang,
+  isTanggalHargaUsang,
   isValidAnomalyTransition,
   klasifikasiHarga,
 } from "./rules.ts";
@@ -210,11 +211,20 @@ describe("BR-04, BR-05, BR-06 klasifikasiHarga", () => {
     ).toBe("BELUM_ADA_PEMBANDING");
   });
 
-  it("mendeteksi data harga usang > 3 hari (BR-06)", () => {
+  it("mendeteksi data harga usang > 3 hari (BR-06) termasuk akhir pekan Jumat->Senin", () => {
     const fresh = new Date(NOW.getTime() - 2 * 24 * 60 * 60 * 1000);
     const stale = new Date(NOW.getTime() - 4 * 24 * 60 * 60 * 1000);
     expect(isHargaUsang(fresh, 3, NOW)).toBe(false);
     expect(isHargaUsang(stale, 3, NOW)).toBe(true);
+
+    // Jumat 2026-12-04 -> Senin 2026-12-07 = tepat 3 hari kalender -> TIDAK usang!
+    expect(isTanggalHargaUsang("2026-12-04", "2026-12-07", 3)).toBe(false);
+    // Kamis 2026-12-03 -> Senin 2026-12-07 = 4 hari kalender -> USANG!
+    expect(isTanggalHargaUsang("2026-12-03", "2026-12-07", 3)).toBe(true);
+    // Via overload string + Date (WIB 2026-12-07)
+    const mondayWib = new Date("2026-12-07T08:00:00.000Z"); // 15:00 WIB
+    expect(isHargaUsang("2026-12-04", 3, mondayWib, "Asia/Jakarta")).toBe(false);
+    expect(isHargaUsang("2026-12-03", 3, mondayWib, "Asia/Jakarta")).toBe(true);
   });
 });
 

@@ -1,7 +1,7 @@
 import type { UserRole } from "@kopdes/shared/enums";
 import { type NextRequest, NextResponse } from "next/server";
 
-const PROTECTED_PREFIXES = ["/admin", "/pengurus", "/pemerintah", "/akun"];
+const PROTECTED_PREFIXES = ["/admin", "/pengurus", "/pemerintah", "/akun", "/notifikasi"];
 
 function decodeJwtRoleUnsafe(token: string): UserRole | null {
   try {
@@ -86,5 +86,6 @@ export const config = {
     "/pengurus/:path*",
     "/pemerintah/:path*",
     "/akun/:path*",
+    "/notifikasi",
   ],
 };

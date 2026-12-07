@@ -4,18 +4,28 @@
 @theme inline {
   --color-void: var(--bg-void);
   --color-canvas: var(--surface-bg);
+  --color-sidebar: var(--surface-sidebar);
   --color-card: var(--surface-card);
   --color-elevated: var(--surface-elevated);
-  --color-line: var(--border-solid);
+  --color-line: var(--border-default);
+  --color-line-subtle: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+  --color-ink: var(--ink-primary);
+  --color-ink-hover: var(--ink-primary-hover);
   --color-brand: var(--brand-primary);
   --color-brand-hover: var(--brand-primary-hover);
   --color-brand-soft: var(--brand-soft);
-  --color-ink: var(--text-primary);
+  --color-sage: var(--accent-sage);
+  --color-sage-soft: var(--accent-sage-soft);
+  --color-mist: var(--accent-mist);
+  --color-mist-soft: var(--accent-mist-soft);
+  --color-blush: var(--accent-blush);
   --color-muted: var(--text-secondary);
   --color-subtle: var(--text-subtle);
-  --font-display: var(--font-barlow-condensed), "Barlow Condensed", Impact, sans-serif;
+  --font-display: var(--font-newsreader), "Newsreader", Georgia, "Times New Roman", serif;
   --font-sans: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", system-ui, -apple-system,
     sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 * {
@@ -23,9 +33,14 @@
 }
 
 html {
-  scroll-behavior: smooth;
   background-color: var(--surface-bg);
-  color-scheme: dark;
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
@@ -34,7 +49,18 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+/* Tekstur kertas risograph amat halus di seluruh kanvas */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 45;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
 }
 
 body:has(dialog[open]) {
@@ -45,20 +71,566 @@ body:has(dialog[open]) {
   font-family: var(--font-display);
 }
 
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* ========================================================================= */
+/* Masking 4 sisi agar tepi ilustrasi melebur halus ke #F5F0E5 saat zoom-out */
+/* ========================================================================= */
+.hero-art-mask {
+  -webkit-mask-image: linear-gradient(
+      180deg,
+      transparent 0%,
+      rgba(0, 0, 0, 0.7) 10%,
+      #000 22%,
+      #000 84%,
+      transparent 100%
+    ),
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(0, 0, 0, 0.75) 6%,
+      #000 15%,
+      #000 85%,
+      rgba(0, 0, 0, 0.75) 94%,
+      transparent 100%
+    );
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(
+      180deg,
+      transparent 0%,
+      rgba(0, 0, 0, 0.7) 10%,
+      #000 22%,
+      #000 84%,
+      transparent 100%
+    ),
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(0, 0, 0, 0.75) 6%,
+      #000 15%,
+      #000 85%,
+      rgba(0, 0, 0, 0.75) 94%,
+      transparent 100%
+    );
+  mask-composite: intersect;
+}
+
+.hero-art-halo {
+  filter: blur(22px) saturate(0.95);
+  opacity: 0.42;
+  transform: scale(1.05);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-composite: intersect;
+}
+
+.banner-art-mask {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.12) 28%,
+    rgba(0, 0, 0, 0.85) 58%,
+    #000 88%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.12) 28%,
+    rgba(0, 0, 0, 0.85) 58%,
+    #000 88%,
+    transparent 100%
+  );
+}
+
+/* ========================================================================= */
+/* Garis progres scroll halus di tepi atas (compositor-only scaleX)          */
+/* ========================================================================= */
+.scroll-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  height: 2px;
+  width: 100%;
+  background: var(--brand-primary);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes kopdes-scroll-progress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .scroll-progress-bar {
+      animation: kopdes-scroll-progress auto linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+/* ========================================================================= */
+/* Hero entrance & Scroll-Driven Parallax / Reveals (Modern Web Guidance)    */
+/* ========================================================================= */
+.hero-stage {
+  overflow: clip;
+}
+
+.parallax-media-wrap {
+  overflow: clip;
+}
+
+/* Default state selalu terlihat jelas (aman untuk reduced-motion & SSR) */
+.reveal-up {
+  opacity: 1;
+  transform: none;
+}
+
+/* Fallback JS reveal hanya aktif saat browser belum mendukung view() timeline */
+html[data-js-reveal="true"] .reveal-up {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 620ms cubic-bezier(0.22, 1, 0.36, 1), transform 680ms
+    cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+html[data-js-reveal="true"] .reveal-up[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes hero-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes hero-art-fade {
+    from {
+      opacity: 0;
+      transform: translateY(22px) scale(1.02);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .hero-enter {
+    animation: hero-fade-up 720ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: var(--enter-delay, 0ms);
+  }
+
+  .hero-art-enter {
+    animation: hero-art-fade 950ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: 120ms;
+  }
+
+  /* Native CSS Scroll-Driven Parallax & View Reveals */
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes hero-copy-parallax {
+      from {
+        transform: translateY(0);
+        opacity: 1;
+      }
+      to {
+        transform: translateY(-56px);
+        opacity: 0.2;
+      }
+    }
+
+    @keyframes hero-bg-parallax {
+      from {
+        transform: translateY(0) scale(1);
+      }
+      to {
+        transform: translateY(72px) scale(1.045);
+      }
+    }
+
+    @keyframes section-media-parallax {
+      from {
+        transform: translateY(-24px) scale(1.07);
+      }
+      to {
+        transform: translateY(24px) scale(1.07);
+      }
+    }
+
+    @keyframes editorial-reveal-in {
+      from {
+        opacity: 0;
+        transform: translateY(26px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hero-stage {
+      view-timeline: --hero-stage block;
+    }
+
+    .hero-copy-layer {
+      animation: hero-copy-parallax linear both;
+      animation-timeline: --hero-stage;
+      animation-range: exit 0% exit 72%;
+    }
+
+    .hero-bg-layer {
+      animation: hero-bg-parallax linear both;
+      animation-timeline: --hero-stage;
+      animation-range: exit 0% exit 100%;
+    }
+
+    .parallax-media-wrap {
+      view-timeline: --media-frame block;
+    }
+
+    .parallax-media-img {
+      animation: section-media-parallax linear both;
+      animation-timeline: --media-frame;
+      animation-range: entry 0% exit 100%;
+    }
+
+    .reveal-up {
+      animation: editorial-reveal-in linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 34%;
+    }
+  }
+}
+
+/* ========================================================================= */
+/* Native <dialog> dengan transisi top-layer modern (@starting-style)        */
+/* ========================================================================= */
 dialog.editorial-dialog {
   margin: auto;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 4px;
-  background: #121921;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background: var(--surface-card);
   color: var(--text-primary);
   width: min(36rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
   overflow: hidden;
-  box-shadow: 0 32px 64px -16px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 24px 60px -20px rgba(26, 41, 53, 0.24);
+  opacity: 0;
+  transform: translateY(8px) scale(0.985);
+  transition: opacity 180ms ease-out, transform 200ms ease-out, display 180ms ease-out, overlay
+    180ms ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog.editorial-dialog[open] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@starting-style {
+  dialog.editorial-dialog[open] {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
 }
 
 dialog.editorial-dialog::backdrop {
-  background-color: rgba(6, 10, 14, 0.78);
-  backdrop-filter: blur(4px);
+  background-color: rgba(26, 41, 53, 0);
+  backdrop-filter: blur(0px);
+  transition: background-color 180ms ease-out, backdrop-filter 180ms ease-out, display 180ms
+    ease-out, overlay 180ms ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog.editorial-dialog[open]::backdrop {
+  background-color: rgba(26, 41, 53, 0.38);
+  backdrop-filter: blur(3px);
+}
+
+@starting-style {
+  dialog.editorial-dialog[open]::backdrop {
+    background-color: rgba(26, 41, 53, 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.editorial-dialog,
+  dialog.editorial-dialog::backdrop {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* ========================================================================= */
+/* Aksesibilitas, Tabel Responsif (@container), Form (:user-invalid) & Copy  */
+/* ========================================================================= */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.pub-input {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--border-default);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  padding: 0.5625rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.pub-input::placeholder {
+  color: var(--text-subtle);
+}
+
+.pub-input:focus-visible {
+  outline: none;
+  border-color: var(--ink-primary);
+  box-shadow: 0 0 0 3px rgba(26, 41, 53, 0.12);
+}
+
+.pub-input:is(:user-invalid, [aria-invalid="true"]) {
+  border-color: var(--brand-primary);
+  background-color: #fcf3f1;
+}
+
+.pub-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background: var(--ink-primary);
+  color: #f6f1e9;
+  padding: 0.625rem 1.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.pub-btn-primary:hover:not(:disabled) {
+  background: #283c4c;
+}
+
+.pub-btn-primary:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+.pub-btn-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background: var(--brand-primary);
+  color: #fffdf9;
+  padding: 0.625rem 1.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 150ms ease;
+}
+
+.pub-btn-brand:hover:not(:disabled) {
+  background: var(--brand-primary-hover);
+}
+
+.pub-btn-brand:focus-visible {
+  outline: 2px solid var(--ink-primary);
+  outline-offset: 2px;
+}
+
+.pub-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 9999px;
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  padding: 0.5rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border-default);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.pub-btn-ghost:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface-elevated);
+}
+
+.pub-btn-ghost:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+/* Tabel harga responsif berbasis @container query (Modern Web Guidance) */
+.pub-table-region {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+  border-radius: 12px;
+  border: 1px solid var(--border-default);
+  background: var(--surface-card);
+}
+
+.pub-table-region:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+.pub-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.8125rem;
+}
+
+.pub-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--surface-elevated);
+  border-bottom: 1px solid var(--border-default);
+  padding: 0.75rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.pub-table tbody th,
+.pub-table tbody td {
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--border-subtle, #e9e2d6);
+  vertical-align: top;
+}
+
+.pub-table tbody tr:last-child th,
+.pub-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.pub-table tbody tr:hover {
+  background: rgba(243, 237, 226, 0.45);
+}
+
+@container (width < 760px) {
+  .pub-table-stack,
+  .pub-table-stack thead,
+  .pub-table-stack tbody,
+  .pub-table-stack tr,
+  .pub-table-stack th,
+  .pub-table-stack td {
+    display: block;
+    width: 100%;
+  }
+
+  .pub-table-stack thead {
+    display: none;
+  }
+
+  .pub-table-stack tbody tr {
+    border-bottom: 1px solid var(--border-default);
+    padding: 0.75rem 0.875rem;
+  }
+
+  .pub-table-stack tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .pub-table-stack tbody th {
+    padding: 0 0 0.5rem 0;
+    border-bottom: 1px dashed var(--border-default);
+    margin-bottom: 0.45rem;
+  }
+
+  .pub-table-stack tbody td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.3rem 0;
+    border-bottom: 0;
+    text-align: right;
+  }
+
+  .pub-table-stack tbody td[data-label]::before {
+    content: attr(data-label);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--text-subtle);
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  .pub-table-stack tbody td.pub-td-empty {
+    display: block;
+    text-align: center;
+    padding: 2rem 0.5rem;
+  }
+
+  .pub-table-stack tbody td.pub-td-empty::before {
+    display: none;
+  }
+}
+
+/* Copy confirmation bubble (tetap di accessibility tree via opacity) */
+.copy-tip {
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 160ms ease, transform 160ms ease;
+  pointer-events: none;
+}
+
+.copy-tip[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy-tip {
+    transform: none;
+  }
 }

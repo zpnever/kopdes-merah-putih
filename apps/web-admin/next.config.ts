@@ -10,6 +10,14 @@ const nextConfig: NextConfig = {
         source: "/api/v1/internal/:path*",
         destination: `${apiTarget}/api/v1/internal/:path*`,
       },
+      {
+        source: "/api/v1/public/assets/:path*",
+        destination: `${apiTarget}/api/v1/public/assets/:path*`,
+      },
+      {
+        source: "/api/ready",
+        destination: `${apiTarget}/ready`,
+      },
     ];
   },
 };

@@ -1,20 +1,26 @@
 import { createInternalClient } from "@kopdes/api-client/internal";
-import { USER_ROLES } from "@kopdes/shared/enums";
-import { COLORS } from "@kopdes/ui/tokens";
+import { resolvePublicWebBaseUrl } from "./config";
 
-/**
- * Scaffold Phase 0 untuk `apps/pos-mobile` (Android 8.0+ Tablet Landscape).
- * Runtime Expo, React Native, expo-sqlite + Drizzle outbox, kamera barcode, dan
- * printer ESC/POS Bluetooth 58mm akan ditambahkan pada Phase 3.
- */
-export const POS_CONFIG = {
-  appName: "Kopdes Merah Putih POS",
-  targetPlatform: "android-tablet-landscape",
-  allowedRole: USER_ROLES[0], // "KASIR"
-  brandPrimary: COLORS.brandPrimary,
-  offlineGraceHours: 72,
-  maxBatchSize: 25,
-} as const;
+export { POS_CONFIG, resolvePublicWebBaseUrl } from "./config";
+export type {
+  CartComputedItem,
+  CartRawItem,
+  CartSummary,
+  DiskStatus,
+  LocalBarang,
+  LocalKopdesProfile,
+  LocalPemasok,
+  LocalPembelian,
+  LocalPenjualan,
+  LocalPromoBarang,
+  LocalSesiKasir,
+  PhotoUploadQueueRow,
+  PosRoute,
+  PosUserSession,
+  SyncOutboxRow,
+  SyncStatusSnapshot,
+  ThermalPrinterDevice,
+} from "./types";
 
 export function createPosApiClient(baseUrl: string, getAccessToken: () => Promise<string | null>) {
   return createInternalClient({
@@ -22,4 +28,10 @@ export function createPosApiClient(baseUrl: string, getAccessToken: () => Promis
     getAccessToken,
     credentials: "omit",
   });
+}
+
+export function buildPublicKopdesQrUrl(publicWebBaseUrl: string, kopdesSlug: string): string {
+  const cleanBase = (publicWebBaseUrl || resolvePublicWebBaseUrl()).replace(/\/+$/, "");
+  const cleanSlug = encodeURIComponent(kopdesSlug.trim());
+  return `${cleanBase}/kopdes/${cleanSlug}`;
 }

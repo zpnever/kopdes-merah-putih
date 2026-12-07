@@ -148,7 +148,7 @@ export function generateUuidV7(nowMs: number = Date.now()): string {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
 
-  const ts = BigInt(nowMs);
+  const ts = BigInt(Math.trunc(nowMs));
   bytes[0] = Number((ts >> 40n) & 0xffn);
   bytes[1] = Number((ts >> 32n) & 0xffn);
   bytes[2] = Number((ts >> 24n) & 0xffn);

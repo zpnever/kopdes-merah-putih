@@ -76,12 +76,12 @@ export function ModalDialog({
       className={`kopdes-dialog ${maxWidthClass ?? ""}`}
     >
       <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
-        <div className="relative flex items-start justify-between gap-4 border-b border-white/10 bg-[#10171e] px-6 py-4">
-          <span className="absolute left-0 top-0 h-[2px] w-16 bg-brand" aria-hidden="true" />
+        <div className="relative flex items-start justify-between gap-4 border-b border-line bg-elevated/70 px-6 py-4">
+          <span className="absolute top-0 left-0 h-[2px] w-16 bg-brand" aria-hidden="true" />
           <div>
             <h2
               id={titleId}
-              className="font-display text-2xl font-bold tracking-[0.03em] text-white uppercase"
+              className="font-display text-2xl font-medium tracking-[-0.01em] text-ink"
             >
               {title}
             </h2>
@@ -95,7 +95,7 @@ export function ModalDialog({
             type="button"
             onClick={() => dialogRef.current?.close()}
             aria-label="Tutup dialog"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] text-muted transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted transition hover:bg-canvas hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

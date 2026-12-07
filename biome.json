@@ -15,7 +15,8 @@
       "dist",
       "coverage",
       "bun.lock",
-      "packages/db/migrations"
+      "packages/db/migrations",
+      "apps/price-engine"
     ]
   },
   "formatter": {

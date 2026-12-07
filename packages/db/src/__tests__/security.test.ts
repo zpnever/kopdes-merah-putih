@@ -94,12 +94,12 @@ describe("PostgreSQL schema, seed, append-only triggers & BR-10 role isolation",
         (SELECT count(*)::text FROM kopdes WHERE id::text LIKE '01930000-1000-%') AS kopdes,
         (SELECT count(*)::text FROM komoditas_referensi WHERE id::text LIKE '01930000-2000-%') AS komoditas,
         (SELECT count(*)::text FROM pengguna WHERE id::text LIKE '01930000-3000-%') AS pengguna,
-        (SELECT count(*)::text FROM barang WHERE kopdes_id = '01930000-1000-7000-8000-000000000001') AS barang_skm,
-        (SELECT count(*)::text FROM promo_barang WHERE kopdes_id = '01930000-1000-7000-8000-000000000001') AS promo_skm
+        (SELECT count(*)::text FROM barang WHERE kopdes_id = '01930000-1000-7000-8000-000000000001' AND id::text LIKE '01930000-6000-%') AS barang_skm,
+        (SELECT count(*)::text FROM promo_barang WHERE kopdes_id = '01930000-1000-7000-8000-000000000001' AND id::text LIKE '01930000-6100-%') AS promo_skm
     `;
-    expect(Number(counts?.wilayah)).toBe(10);
+    expect(Number(counts?.wilayah)).toBe(140);
     expect(Number(counts?.kopdes)).toBe(10);
-    expect(Number(counts?.komoditas)).toBe(10);
+    expect(Number(counts?.komoditas)).toBe(26);
     expect(Number(counts?.pengguna)).toBe(6);
     expect(Number(counts?.barang_skm)).toBe(6);
     expect(Number(counts?.promo_skm)).toBe(4);

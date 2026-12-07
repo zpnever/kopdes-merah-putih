@@ -7,7 +7,7 @@ import type {
   StatusKewajaran,
   TingkatKeparahan,
 } from "./enums.ts";
-import { formatRupiah } from "./format.ts";
+import { formatDateCompactKopdes, formatRupiah } from "./format.ts";
 
 function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -306,15 +306,48 @@ export function klasifikasiHarga(input: KlasifikasiHargaInput): KlasifikasiHarga
   };
 }
 
+function parseIsoCalendarDayUtcMs(isoDate: string): number {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (!m) {
+    throw new Error(`Format tanggal ISO tidak valid: ${isoDate}`);
+  }
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+/**
+ * BR-06: Data `harga_referensi` jenis `PASAR_PIHPS` dianggap usang (`is_stale = true`)
+ * bila selisih hari kalender `tanggalAcuanLokal - tanggalObservasi > batasUsangHari` (default 3 hari).
+ * Dihitung dari `tanggal` observasi harga (bukan `waktu_ambil`), sehingga akhir pekan normal
+ * (`Jumat -> Senin` = 3 hari) tetap dianggap segar (`false`), sedangkan `>= 4` hari usang (`true`).
+ */
+export function isTanggalHargaUsang(
+  tanggalObservasi: string,
+  tanggalAcuanLokal: string,
+  batasUsangHari: number = DEFAULT_THRESHOLDS.batasUsangHari,
+): boolean {
+  const obsMs = parseIsoCalendarDayUtcMs(tanggalObservasi);
+  const refMs = parseIsoCalendarDayUtcMs(tanggalAcuanLokal);
+  const diffDays = Math.floor((refMs - obsMs) / (24 * 60 * 60 * 1000));
+  return diffDays > batasUsangHari;
+}
+
 /**
  * BR-06: Data harga referensi dianggap usang jika lebih lama dari `batasUsangHari` (default 3 hari).
+ * Menerima `string` (`YYYY-MM-DD`, disarankan — membandingkan hari kalender lokal)
+ * atau `Date` (kompatibilitas mundur).
  */
 export function isHargaUsang(
-  waktuAmbil: Date,
+  tanggalAtauWaktu: Date | string,
   batasUsangHari: number = DEFAULT_THRESHOLDS.batasUsangHari,
   now: Date = new Date(),
+  zonaWaktu: "Asia/Jakarta" | "Asia/Makassar" | "Asia/Jayapura" = "Asia/Jakarta",
 ): boolean {
-  const diffMs = now.getTime() - waktuAmbil.getTime();
+  if (typeof tanggalAtauWaktu === "string") {
+    const compact = formatDateCompactKopdes(now, zonaWaktu);
+    const todayIso = `${compact.slice(0, 4)}-${compact.slice(4, 6)}-${compact.slice(6, 8)}`;
+    return isTanggalHargaUsang(tanggalAtauWaktu, todayIso, batasUsangHari);
+  }
+  const diffMs = now.getTime() - tanggalAtauWaktu.getTime();
   return diffMs > batasUsangHari * 24 * 60 * 60 * 1000;
 }
 

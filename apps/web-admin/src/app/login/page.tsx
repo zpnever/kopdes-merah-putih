@@ -115,75 +115,77 @@ function LoginFormContent() {
   };
 
   return (
-    <div className="relative flex min-h-dvh flex-col justify-between overflow-hidden bg-canvas text-ink">
-      {/* Full-bleed Moody Indonesian Cooperative Pavilion Photograph */}
-      <img
-        src="/images/login-kopdes-dusk.jpg"
-        alt="Paviliun Joglo Koperasi Desa Merah Putih di pegunungan berkabut saat senja"
-        fetchPriority="high"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[70%_center]"
-      />
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "linear-gradient(95deg, rgba(9,13,18,0.96) 0%, rgba(14,20,26,0.88) 42%, rgba(14,20,26,0.34) 76%, rgba(9,13,18,0.58) 100%)",
-        }}
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "linear-gradient(180deg, rgba(9,13,18,0.62) 0%, rgba(14,20,26,0.08) 40%, rgba(9,13,18,0.86) 100%)",
-        }}
-        aria-hidden="true"
-      />
-
-      {/* Top Editorial Header */}
-      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between border-b border-white/10 px-6 py-5 lg:px-10">
-        <KopdesLogo subtitle="Command Center" />
-        <div className="inline-flex items-center gap-2 rounded-[2px] border border-white/15 bg-black/35 px-3 py-1.5 text-[10px] font-bold tracking-[0.16em] text-white/85 uppercase backdrop-blur-xs">
-          <ShieldCheck className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-          Isolasi RBAC · BR-10
+    <div className="grid min-h-dvh bg-canvas text-ink lg:grid-cols-12">
+      {/* Kolom Kiri — Ilustrasi Risograph Balai Kopdes */}
+      <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-line bg-sidebar lg:col-span-6 lg:flex xl:col-span-7">
+        <div className="relative z-10 flex items-center justify-between px-10 pt-8">
+          <KopdesLogo subtitle="Panel Internal & Pengawasan" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-3 py-1 font-mono text-[11px] text-muted backdrop-blur-xs">
+            <ShieldCheck className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+            Akses Terkendali
+          </span>
         </div>
-      </header>
 
-      {/* Main Split Content */}
-      <main className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 px-6 py-12 lg:grid-cols-12 lg:px-10">
-        {/* Left: Editorial Display + Clean Form */}
-        <div className="w-full max-w-md lg:col-span-6">
-          <p className="mb-3 flex items-center gap-3 text-[10px] font-bold tracking-[0.24em] text-white/70 uppercase">
-            <span className="h-[1px] w-7 bg-brand" aria-hidden="true" />
-            Akses Pihak Berwenang
+        <div className="relative mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-10 py-6">
+          <div className="relative aspect-[3/4] max-h-[68vh] w-full overflow-hidden rounded-[10px] border border-line bg-canvas shadow-[0_20px_50px_-30px_rgba(26,41,53,0.22)]">
+            <img
+              src="/images/login-balai-kopdes.jpg"
+              alt="Ilustrasi risograph balai Joglo Koperasi Desa Merah Putih di tengah sawah terasering saat matahari terbit"
+              fetchPriority="high"
+              className="h-full w-full object-cover object-center"
+            />
+          </div>
+        </div>
+
+        <div className="relative z-10 flex items-end justify-between gap-6 border-t border-line/70 px-10 py-6">
+          <div>
+            <span className="mb-2.5 block h-[1.5px] w-8 bg-brand" aria-hidden="true" />
+            <p className="font-mono text-xs text-ink/85">Transparansi pangan dari desa.</p>
+          </div>
+          <p className="font-mono text-[11px] text-subtle">Pengurus · Pemerintah · Administrator</p>
+        </div>
+      </aside>
+
+      {/* Kolom Kanan — Form Login Bersih & Tenang */}
+      <main className="flex flex-col justify-between px-6 py-8 sm:px-12 lg:col-span-6 lg:px-14 xl:col-span-5">
+        <div className="flex items-center justify-between lg:justify-end">
+          <div className="lg:hidden">
+            <KopdesLogo subtitle="Panel Internal" />
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1 font-mono text-[10px] text-muted lg:hidden">
+            <ShieldCheck className="h-3 w-3 text-brand" aria-hidden="true" />
+            Terkendali
+          </span>
+          <span className="hidden font-mono text-[11px] text-subtle lg:inline">
+            Akses pihak berwenang
+          </span>
+        </div>
+
+        <div className="mx-auto my-auto w-full max-w-sm py-10">
+          <p className="mb-3 flex items-center gap-2 font-mono text-xs text-brand">
+            <span className="h-[1.5px] w-5 bg-brand" aria-hidden="true" />
+            Masuk portal
           </p>
-          <h1 className="font-display text-6xl font-extrabold uppercase leading-[0.88] tracking-[-0.01em] text-white sm:text-7xl">
-            PANEL
-            <br />
-            PENGAWASAN
+          <h1 className="font-display text-4xl font-normal leading-[1.1] tracking-[-0.02em] text-ink sm:text-[2.75rem]">
+            Selamat datang kembali.
           </h1>
-          <p className="mt-4 max-w-sm text-xs leading-relaxed text-slate-300/85">
-            Masuk sebagai <strong className="text-white">Pengurus Koperasi</strong>,{" "}
-            <strong className="text-white">Pemerintah / Dinas</strong>, atau{" "}
-            <strong className="text-white">Administrator Sistem</strong>.
+          <p className="mt-3 text-sm leading-relaxed text-muted">
+            Masuk sebagai <strong className="font-semibold text-ink">Pengurus Koperasi</strong>,{" "}
+            <strong className="font-semibold text-ink">Pemerintah / Dinas</strong>, atau{" "}
+            <strong className="font-semibold text-ink">Administrator Sistem</strong>.
           </p>
 
           {errorMessage ? (
             <div
               role="alert"
-              className={`mt-6 flex items-start gap-2.5 rounded-[2px] border p-3.5 text-xs leading-relaxed ${
-                lockSeconds > 0
-                  ? "border-[#FBBF24]/35 bg-[#F59E0B]/12 text-[#FDE68A]"
-                  : "border-[#F87171]/35 bg-[#EF4444]/12 text-[#FECACA]"
+              className={`mt-6 flex items-start gap-2.5 p-3.5 text-xs leading-relaxed ${
+                lockSeconds > 0 ? "kopdes-alert-warning" : "kopdes-alert-error"
               }`}
             >
               {lockSeconds > 0 ? (
-                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#FBBF24]" aria-hidden="true" />
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#B87B28]" aria-hidden="true" />
               ) : (
-                <AlertCircle
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[#F87171]"
-                  aria-hidden="true"
-                />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
               )}
               <div className="space-y-1">
                 <p>
@@ -191,7 +193,7 @@ function LoginFormContent() {
                   {errorMessage}
                 </p>
                 {lockSeconds > 0 ? (
-                  <p className="font-mono text-xs font-bold tabular-nums text-white">
+                  <p className="font-mono text-xs font-semibold tabular-nums text-ink">
                     Coba lagi dalam {formatCountdown(lockSeconds)}
                   </p>
                 ) : null}
@@ -201,10 +203,7 @@ function LoginFormContent() {
 
           <form onSubmit={handleSubmit} className="mt-7 space-y-5">
             <div>
-              <label
-                htmlFor="username"
-                className="mb-2 block text-[11px] font-bold tracking-[0.14em] text-white/80 uppercase"
-              >
+              <label htmlFor="username" className="mb-1.5 block text-xs font-semibold text-ink">
                 Username
               </label>
               <input
@@ -222,14 +221,14 @@ function LoginFormContent() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="mis. pengurus_sukamaju"
-                className="kopdes-input bg-[#090d12]/80 backdrop-blur-xs"
+                className="kopdes-input"
               />
             </div>
 
             <div>
               <label
                 htmlFor="current-password"
-                className="mb-2 block text-[11px] font-bold tracking-[0.14em] text-white/80 uppercase"
+                className="mb-1.5 block text-xs font-semibold text-ink"
               >
                 Kata Sandi
               </label>
@@ -245,14 +244,14 @@ function LoginFormContent() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Masukkan kata sandi Anda"
-                  className="kopdes-input bg-[#090d12]/80 pr-11 backdrop-blur-xs"
+                  className="kopdes-input pr-11"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-pressed={showPassword}
                   aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  className="absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center text-muted transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -266,75 +265,40 @@ function LoginFormContent() {
             <button
               type="submit"
               disabled={submitting || lockSeconds > 0}
-              className="kopdes-btn-primary h-12 w-full justify-between px-5"
+              className="kopdes-btn-primary h-11 w-full justify-between px-6"
             >
               <span>
                 {submitting
-                  ? "Memverifikasi Sesi…"
+                  ? "Memverifikasi sesi…"
                   : lockSeconds > 0
                     ? `Terkunci (${formatCountdown(lockSeconds)})`
-                    : "Masuk Portal"}
+                    : "Masuk ke Portal"}
               </span>
               {submitting ? (
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#F6F1E9]/40 border-t-[#F6F1E9]" />
               ) : (
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               )}
             </button>
           </form>
 
-          <p className="mt-6 flex items-center gap-2 text-xs text-slate-400">
-            <Lock className="h-3.5 w-3.5 shrink-0 text-subtle" aria-hidden="true" />
+          <p className="mt-6 flex items-start gap-2 text-xs leading-relaxed text-muted">
+            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-subtle" aria-hidden="true" />
             <span>
-              Lupa sandi? Hubungi <strong className="text-slate-200">Administrator Sistem</strong>{" "}
-              (Kasir hubungi <strong className="text-slate-200">Pengurus</strong>).
+              Lupa sandi? Hubungi{" "}
+              <strong className="font-semibold text-ink">Administrator Sistem</strong> (Kasir
+              hubungi <strong className="font-semibold text-ink">Pengurus</strong>).
             </span>
           </p>
         </div>
 
-        {/* Right: Minimal Vertical Role Rail (membiarkan foto Joglo & Merah Putih bernapas) */}
-        <div className="hidden flex-col items-end justify-end self-end pb-4 text-right lg:col-span-6 lg:flex">
-          <div className="space-y-3">
-            {[
-              { code: "01", label: "PENGURUS KOPERASI", active: false },
-              { code: "02", label: "PEMERINTAH & DINAS", active: true },
-              { code: "03", label: "ADMINISTRATOR SISTEM", active: false },
-            ].map((item) => (
-              <div
-                key={item.code}
-                className={`flex items-center justify-end gap-3 ${
-                  item.active ? "text-white" : "text-white/40"
-                }`}
-              >
-                <span className="text-[10px] font-semibold tracking-[0.18em] uppercase">
-                  {item.label}
-                </span>
-                <span
-                  className={`font-display tabular-nums ${
-                    item.active ? "text-2xl font-bold" : "text-xs font-medium"
-                  }`}
-                >
-                  {item.code}
-                </span>
-                {item.active ? <span className="h-[1px] w-10 bg-brand" aria-hidden="true" /> : null}
-              </div>
-            ))}
-          </div>
-        </div>
+        <footer className="border-t border-line pt-4 text-[11px] leading-relaxed text-subtle">
+          <p>
+            Audit trail <em>append-only</em> aktif · JWT rotasi &amp; pembatasan wilayah otomatis.
+          </p>
+          <p className="mt-0.5 font-mono text-[10px]">Kelompok 2 ProPL · PTIK FT UNJ · 2026</p>
+        </footer>
       </main>
-
-      {/* Bottom Hairline Bar */}
-      <footer className="relative z-10 mx-auto w-full max-w-6xl px-6 pb-6 lg:px-10">
-        <div className="relative mb-4 h-[1px] w-full bg-white/15" aria-hidden="true">
-          <div className="h-[2px] w-32 bg-brand" />
-        </div>
-        <div className="flex flex-col justify-between gap-2 text-[11px] text-slate-400 sm:flex-row">
-          <span>
-            Audit trail <em>append-only</em> aktif · JWT rotasi &amp; pembatasan wilayah otomatis
-          </span>
-          <span>Kopdes Merah Putih · Kelompok 2 ProPL PTIK FT UNJ</span>
-        </div>
-      </footer>
     </div>
   );
 }
@@ -343,7 +307,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-dvh items-center justify-center bg-canvas text-xs tracking-[0.14em] text-muted uppercase">
+        <div className="flex min-h-dvh items-center justify-center bg-canvas font-mono text-xs text-muted">
           Memuat halaman login…
         </div>
       }

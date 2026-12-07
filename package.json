@@ -19,9 +19,19 @@
     "db:migrate": "bun --filter @kopdes/db db:migrate",
     "db:seed": "bun --filter @kopdes/db db:seed",
     "db:reset": "bun --filter @kopdes/db db:reset",
+    "olap:backfill": "bun --filter @kopdes/api olap:backfill",
+    "olap:up": "docker compose -f docker-compose.yml -f docker-compose.olap.yml up -d clickhouse",
+    "olap:down": "docker compose -f docker-compose.yml -f docker-compose.olap.yml stop clickhouse",
+    "olap:logs": "docker compose -f docker-compose.yml -f docker-compose.olap.yml logs -f clickhouse",
+    "dev:pos": "bash scripts/dev-pos.sh",
+    "dev:all": "bash scripts/dev-all.sh",
     "infra:up": "docker compose up -d postgres redis",
     "infra:down": "docker compose down",
     "infra:logs": "docker compose logs -f postgres redis"
+  },
+  "overrides": {
+    "@types/react": "19.0.14",
+    "@types/react-dom": "19.0.6"
   },
   "devDependencies": {
     "@biomejs/biome": "1.9.4",

@@ -2,13 +2,54 @@
   "name": "@kopdes/pos-mobile",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
+  "main": "index.ts",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "start": "expo start",
+    "android": "expo start --android",
+    "web": "expo start --web",
+    "export:android": "expo export --platform android --output-dir dist/android",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test src/__tests__"
   },
   "dependencies": {
+    "@expo-google-fonts/ibm-plex-mono": "^0.4.2",
+    "@expo-google-fonts/newsreader": "^0.4.1",
+    "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
     "@kopdes/api-client": "workspace:*",
     "@kopdes/shared": "workspace:*",
-    "@kopdes/ui": "workspace:*"
+    "@kopdes/ui": "workspace:*",
+    "@react-native-community/netinfo": "11.4.1",
+    "drizzle-orm": "^0.39.3",
+    "expo": "~53.0.22",
+    "expo-camera": "~16.1.11",
+    "expo-crypto": "~14.1.5",
+    "expo-file-system": "~18.1.11",
+    "expo-font": "~13.3.2",
+    "expo-image-manipulator": "~13.1.7",
+    "expo-image-picker": "~16.1.4",
+    "expo-print": "~14.1.4",
+    "expo-screen-orientation": "~8.1.7",
+    "expo-secure-store": "~14.2.4",
+    "expo-sharing": "~13.1.5",
+    "expo-sqlite": "~15.2.14",
+    "expo-status-bar": "~2.2.3",
+    "lucide-react-native": "^0.483.0",
+    "nativewind": "^4.1.23",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "react-native": "0.79.6",
+    "react-native-css-interop": "^0.2.0",
+    "react-native-gesture-handler": "~2.24.0",
+    "react-native-qrcode-svg": "^6.3.15",
+    "react-native-reanimated": "~3.17.4",
+    "react-native-safe-area-context": "5.4.0",
+    "react-native-svg": "15.11.2",
+    "react-native-web": "~0.20.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.26.0",
+    "@types/react": "^19.0.0",
+    "babel-preset-expo": "~13.0.0",
+    "tailwindcss": "^3.4.17"
   }
 }

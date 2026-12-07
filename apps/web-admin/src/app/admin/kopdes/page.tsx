@@ -49,7 +49,7 @@ function slugify(input: string): string {
     .slice(0, 80);
 }
 
-const LABEL_CLS = "mb-1.5 block text-[11px] font-bold tracking-[0.12em] text-white/80 uppercase";
+const LABEL_CLS = "mb-1.5 block text-[13px] font-medium text-ink";
 
 export default function AdminKopdesPage() {
   const [rows, setRows] = useState<KopdesDto[]>([]);
@@ -226,7 +226,6 @@ export default function AdminKopdesPage() {
 
   return (
     <AppShell
-      eyebrow="02 · UC-29 · Entitas Koperasi"
       title="Manajemen Kopdes"
       subtitle="Kelola entitas Koperasi Desa/Kelurahan Merah Putih, wilayah Kemendagri, zona waktu, dan status aktif."
       actions={
@@ -237,7 +236,7 @@ export default function AdminKopdesPage() {
       }
     >
       {/* Bar Filter */}
-      <div className="mb-5 grid gap-3 rounded-[2px] border border-white/10 bg-card p-4 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="mb-5 grid gap-3 rounded-[10px] border border-line bg-card p-4 sm:grid-cols-3 lg:grid-cols-4">
         <div className="relative sm:col-span-2">
           <label htmlFor="search-kopdes" className="sr-only">
             Cari Kopdes
@@ -305,16 +304,16 @@ export default function AdminKopdesPage() {
       {errorMsg ? (
         <div
           role="alert"
-          className="mb-4 flex items-center justify-between gap-3 rounded-[2px] border border-[#F87171]/35 bg-[#EF4444]/12 px-4 py-3 text-xs text-[#FECACA]"
+          className="mb-4 flex items-center justify-between gap-3 rounded-[10px] border border-[#E3BFB6] bg-[#F5E2DD] px-4 py-3 text-xs text-[#8A2C1C]"
         >
           <span className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0 text-[#F87171]" aria-hidden="true" />
+            <AlertCircle className="h-4 w-4 shrink-0 text-[#8A2C1C]" aria-hidden="true" />
             {errorMsg}
           </span>
           <button
             type="button"
             onClick={() => void loadKopdes()}
-            className="font-bold tracking-wider text-white uppercase underline hover:no-underline"
+            className="shrink-0 font-semibold text-ink underline underline-offset-4"
           >
             Coba Lagi
           </button>
@@ -353,19 +352,19 @@ export default function AdminKopdesPage() {
               rows.map((row) => (
                 <tr key={row.id}>
                   <th scope="row">
-                    <div className="text-white">{row.nama}</div>
+                    <div className="text-ink">{row.nama}</div>
                     <div className="mt-0.5 text-xs font-normal text-muted">
                       {row.desa_kelurahan}, Kec. {row.kecamatan}
                     </div>
                   </th>
                   <td data-label="Kode & Slug">
-                    <div className="font-mono text-xs font-semibold tabular-nums text-white">
+                    <div className="font-mono text-xs font-semibold tabular-nums text-ink">
                       {row.kode}
                     </div>
                     <div className="font-mono text-[11px] text-subtle">/{row.slug}</div>
                   </td>
                   <td data-label="Wilayah">
-                    <div className="text-slate-200">{row.kab_kota_nama}</div>
+                    <div className="text-ink">{row.kab_kota_nama}</div>
                     <div className="text-xs text-muted">{row.provinsi_nama}</div>
                   </td>
                   <td data-label="Zona" className="font-mono text-xs text-muted">
@@ -387,10 +386,10 @@ export default function AdminKopdesPage() {
                       <button
                         type="button"
                         onClick={() => void toggleStatus(row)}
-                        className={`inline-flex items-center gap-1 rounded-[2px] border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                           row.status === "AKTIF"
-                            ? "border-[#F87171]/30 text-[#FCA5A5] hover:bg-[#EF4444]/12"
-                            : "border-[#4ADE80]/30 text-[#86EFAC] hover:bg-[#22C55E]/12"
+                            ? "border-[#E3BFB6] text-[#8A2C1C] hover:bg-[#F5E2DD]"
+                            : "border-[#C2D3BE] text-[#2F4F2B] hover:bg-[#E6EDE4]"
                         }`}
                       >
                         <Power className="h-3 w-3" aria-hidden="true" />
@@ -437,13 +436,13 @@ export default function AdminKopdesPage() {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? `Edit ${editing.kode}` : "Tambah Kopdes Baru"}
-        description="Kode Kopdes digunakan dalam format nomor transaksi offline POS (BR-16) dan tidak dapat diubah setelah dibuat."
+        description="Kode Kopdes digunakan dalam format nomor transaksi offline POS dan tidak dapat diubah setelah dibuat."
         maxWidthClass="max-w-2xl"
       >
         {formError ? (
           <div
             role="alert"
-            className="mb-4 rounded-[2px] border border-[#F87171]/35 bg-[#EF4444]/12 px-3.5 py-2.5 text-xs text-[#FECACA]"
+            className="mb-4 rounded-[10px] border border-[#E3BFB6] bg-[#F5E2DD] px-3.5 py-2.5 text-xs text-[#8A2C1C]"
           >
             {formError}
           </div>
@@ -471,13 +470,13 @@ export default function AdminKopdesPage() {
               className="kopdes-input"
             />
             {fieldErrors.nama ? (
-              <p className="mt-1 text-xs text-[#F87171]">{fieldErrors.nama}</p>
+              <p className="mt-1 text-xs text-[#8A2C1C]">{fieldErrors.nama}</p>
             ) : null}
           </div>
 
           <div>
             <label htmlFor="k-kode" className={LABEL_CLS}>
-              Kode Unik (BR-16) *
+              Kode Unik *
             </label>
             <input
               id="k-kode"
@@ -496,7 +495,7 @@ export default function AdminKopdesPage() {
               className="kopdes-input font-mono uppercase"
             />
             {fieldErrors.kode ? (
-              <p className="mt-1 text-xs text-[#F87171]">{fieldErrors.kode}</p>
+              <p className="mt-1 text-xs text-[#8A2C1C]">{fieldErrors.kode}</p>
             ) : null}
           </div>
 
@@ -515,7 +514,7 @@ export default function AdminKopdesPage() {
               className="kopdes-input font-mono"
             />
             {fieldErrors.slug ? (
-              <p className="mt-1 text-xs text-[#F87171]">{fieldErrors.slug}</p>
+              <p className="mt-1 text-xs text-[#8A2C1C]">{fieldErrors.slug}</p>
             ) : null}
           </div>
 
@@ -561,7 +560,7 @@ export default function AdminKopdesPage() {
               ))}
             </select>
             {fieldErrors.kab_kota_kode ? (
-              <p className="mt-1 text-xs text-[#F87171]">{fieldErrors.kab_kota_kode}</p>
+              <p className="mt-1 text-xs text-[#8A2C1C]">{fieldErrors.kab_kota_kode}</p>
             ) : null}
           </div>
 
@@ -650,7 +649,7 @@ export default function AdminKopdesPage() {
             />
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-white/10 pt-4 sm:col-span-2">
+          <div className="flex justify-end gap-2 border-t border-line pt-4 sm:col-span-2">
             <button type="button" onClick={() => setModalOpen(false)} className="kopdes-btn-ghost">
               Batal
             </button>

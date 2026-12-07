@@ -1,52 +1,74 @@
-/* Token desain global Kopdes Merah Putih — Dark Cinematic Editorial (Referensi _ (32).jpeg)
+/* Token desain global Kopdes Merah Putih — Warm Risograph Editorial ("Fieldnote Nusantara")
+ * Referensi visual: app/assets/Creative Audio Studio Landing Page.jpeg
  * Rujukan: docs/UI_SCREENS.md §1
  * Catatan: Token POS Tablet Android (light high-contrast) tetap terpisah pada apps/pos-mobile.
  */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* Kanvas & Permukaan (Deep Charcoal-Slate) */
-  --bg-void: #090d12;
-  --surface-bg: #0e141a;
-  --surface-card: #141c24;
-  --surface-elevated: #1a242f;
-  --surface-glass: rgba(14, 20, 26, 0.76);
+  /* Kanvas & Permukaan (Warm Paper Cream — tepat menyatu dengan ilustrasi hero #F5F0E5) */
+  --bg-void: #e8e0d1;
+  --surface-bg: #f5f0e5;
+  --surface-sidebar: #ede6d8;
+  --surface-card: #fcf9f3;
+  --surface-elevated: #f1eadc;
+  --surface-hover: #ebe3d4;
+  --surface-glass: rgba(245, 240, 229, 0.88);
 
-  /* Garis Hairline */
-  --border-default: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --border-solid: #232e3a;
+  /* Garis Hairline Hangat (Warm Sand) */
+  --border-default: #ddd4c6;
+  --border-subtle: #e9e2d6;
+  --border-strong: #c6bbaa;
+  --border-solid: #ddd4c6;
 
-  /* Aksen Tunggal Merah Putih (Vermilion-Crimson) */
-  --brand-primary: #dc2f24;
-  --brand-primary-hover: #b91c1c;
-  --brand-glow: rgba(220, 47, 36, 0.35);
-  --brand-soft: rgba(220, 47, 36, 0.14);
+  /* Ink Utama (Deep Slate-Navy untuk tipografi & CTA pill) */
+  --ink-primary: #1a2935;
+  --ink-primary-hover: #253949;
+  --ink-soft: rgba(26, 41, 53, 0.08);
 
-  /* Teks (WCAG AA >= 4.5:1 di atas #0E141A / #141C24) */
-  --text-primary: #f5f7fa;
-  --text-secondary: #9aa7b8;
-  --text-subtle: #64748b;
+  /* Aksen Merah Putih Earthy (Bata Merah / Terracotta) */
+  --brand-primary: #b8432e;
+  --brand-primary-hover: #9b3523;
+  --brand-soft: #f5e2dd;
+  --brand-border: #e3bfb6;
 
-  /* Status Semantik (Dark-tuned, kontras tinggi tanpa neon berlebihan) */
-  --status-success: #4ade80;
-  --status-success-bg: rgba(34, 197, 94, 0.12);
-  --status-success-border: rgba(74, 222, 128, 0.28);
+  /* Palet Pendukung Risograph Nusantara */
+  --accent-sage: #7e9179;
+  --accent-sage-soft: #e6ede4;
+  --accent-mist: #8fa9b4;
+  --accent-mist-soft: #e3ecf0;
+  --accent-blush: #dfb4a8;
+  --accent-blush-soft: #f4e7e2;
 
-  --status-warning: #fbbf24;
-  --status-warning-bg: rgba(245, 158, 11, 0.12);
-  --status-warning-border: rgba(251, 191, 36, 0.28);
+  /* Teks (WCAG AA >= 4.5:1 di atas #F6F1E9 & #FFFDF9) */
+  --text-primary: #1a2935;
+  --text-secondary: #4c5a64;
+  --text-subtle: #66737c;
 
-  --status-danger: #f87171;
-  --status-danger-bg: rgba(239, 68, 68, 0.12);
-  --status-danger-border: rgba(248, 113, 113, 0.28);
+  /* Status Semantik (Selaras palet earthy, kontras tinggi WCAG AA) */
+  --status-success: #2f4f2b;
+  --status-success-dot: #5e7e57;
+  --status-success-bg: #e6ede4;
+  --status-success-border: #c2d3be;
 
-  --status-info: #60a5fa;
-  --status-info-bg: rgba(59, 130, 246, 0.12);
-  --status-info-border: rgba(96, 165, 250, 0.28);
+  --status-warning: #714a10;
+  --status-warning-dot: #c1862a;
+  --status-warning-bg: #f7ecd9;
+  --status-warning-border: #e2cca4;
 
-  /* Geometri Tajam Editorial */
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  --status-danger: #8a2c1c;
+  --status-danger-dot: #b8432e;
+  --status-danger-bg: #f5e2dd;
+  --status-danger-border: #e3bfb6;
+
+  --status-info: #284958;
+  --status-info-dot: #5b8292;
+  --status-info-bg: #e3ecf0;
+  --status-info-border: #bdd0d9;
+
+  /* Geometri Editorial Lembut */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 9999px;
 }

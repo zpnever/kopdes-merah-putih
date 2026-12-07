@@ -24,6 +24,14 @@ uploads/
 *.sql.gz
 *.dump
 
+# Python (apps/price-engine)
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
 # Logs & OS
 *.log
 npm-debug.log*

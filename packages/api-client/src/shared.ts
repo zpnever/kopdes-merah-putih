@@ -17,15 +17,17 @@ export class ApiClientError extends Error {
 }
 
 export async function requestJson<T>(url: string, init?: RequestInit): Promise<ApiEnvelope<T>> {
+  const headers = new Headers(init?.headers);
+  if (!headers.has("Accept")) {
+    headers.set("Accept", "application/json");
+  }
+  if (init?.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
   const response = await fetch(url, {
     ...init,
-    headers: {
-      Accept: "application/json",
-      ...(init?.body && !(init.body instanceof FormData)
-        ? { "Content-Type": "application/json" }
-        : {}),
-      ...init?.headers,
-    },
+    headers,
   });
 
   const payload = (await response.json()) as ApiEnvelope<T>;

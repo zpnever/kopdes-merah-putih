@@ -60,6 +60,11 @@ describe("BR-10 boundary isolation rules", () => {
       /\bgetInternalRwDb\b/,
       /process\.env\.DATABASE_URL\b/,
       /process\.env\.DATABASE_MIGRATION_URL\b/,
+      /["'][^"']*\/lib\/clickhouse(\.ts)?["']/,
+      /\bqueryInternalClickHouse\b/,
+      /\binsertClickHouseRows\b/,
+      /\banalytics_internal\b/,
+      /process\.env\.CLICKHOUSE_PASSWORD\b/,
     ];
 
     for (const file of files) {

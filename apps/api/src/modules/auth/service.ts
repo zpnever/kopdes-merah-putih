@@ -438,6 +438,85 @@ export async function getCurrentUserProfile(userId: string): Promise<SafeUserDto
 }
 
 /**
+ * Perbarui profil pribadi pengguna yang sedang login (`nama` & `no_hp`).
+ * Hanya mengubah kolom personal — `username`, `peran`, `kopdes_id`, dan `status` tetap terkunci.
+ */
+export async function updateOwnProfile(
+  userId: string,
+  input: { nama?: string; no_hp?: string | null },
+  meta: RequestMeta,
+): Promise<SafeUserDto> {
+  const db = getInternalRwDb();
+  const [user] = await db
+    .select()
+    .from(schema.pengguna)
+    .where(eq(schema.pengguna.id, userId))
+    .limit(1);
+
+  if (!user || user.status !== "AKTIF") {
+    throw new AppError(401, "UNAUTHORIZED", "Akun tidak ditemukan atau tidak aktif.");
+  }
+
+  const nextNama = input.nama !== undefined ? input.nama.trim() : user.nama;
+  const nextNoHp =
+    input.no_hp !== undefined
+      ? input.no_hp === null || input.no_hp.trim() === ""
+        ? null
+        : input.no_hp.trim()
+      : user.noHp;
+
+  const changed = nextNama !== user.nama || nextNoHp !== user.noHp;
+  const now = new Date();
+  let updatedRow = user;
+
+  if (changed) {
+    updatedRow = await db.transaction(async (tx) => {
+      const [saved] = await tx
+        .update(schema.pengguna)
+        .set({
+          nama: nextNama,
+          noHp: nextNoHp,
+          updatedAt: now,
+        })
+        .where(eq(schema.pengguna.id, user.id))
+        .returning();
+
+      if (!saved) {
+        throw new AppError(404, "NOT_FOUND", "Akun tidak ditemukan.");
+      }
+
+      await writeAuditTrail(tx, {
+        penggunaId: user.id,
+        peran: user.peran,
+        kopdesId: user.kopdesId,
+        aksi: "UPDATE",
+        objekTipe: "PENGGUNA_PROFIL",
+        objekId: user.id,
+        nilaiSebelum: { nama: user.nama, no_hp: user.noHp },
+        nilaiSesudah: { nama: saved.nama, no_hp: saved.noHp },
+        requestId: meta.requestId,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+      });
+
+      return saved;
+    });
+  }
+
+  let kopdesRow: typeof schema.kopdes.$inferSelect | null = null;
+  if (updatedRow.kopdesId) {
+    const [k] = await db
+      .select()
+      .from(schema.kopdes)
+      .where(eq(schema.kopdes.id, updatedRow.kopdesId))
+      .limit(1);
+    kopdesRow = k ?? null;
+  }
+
+  return toSafeUser(updatedRow, kopdesRow);
+}
+
+/**
  * Ganti kata sandi sendiri (FR-AUT-08).
  * Verifikasi sandi lama, simpan hash baru, set wajib_ganti_sandi = false,
  * dan cabut semua refresh token sesi LAIN.

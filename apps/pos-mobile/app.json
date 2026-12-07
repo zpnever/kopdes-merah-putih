@@ -5,16 +5,64 @@
     "version": "0.1.0",
     "orientation": "landscape",
     "userInterfaceStyle": "light",
+    "icon": "./assets/mascot_front.png",
+    "splash": {
+      "image": "./assets/mascot_front.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F5F0E5"
+    },
     "android": {
       "package": "id.kopdesmerahputih.pos",
+      "versionCode": 1,
       "minSdkVersion": 26,
+      "screenOrientation": "landscape",
       "adaptiveIcon": {
-        "backgroundColor": "#C81E1E"
-      }
+        "foregroundImage": "./assets/mascot_front.png",
+        "backgroundColor": "#F5F0E5"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.INTERNET",
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_ADMIN",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.BLUETOOTH_SCAN",
+        "android.permission.READ_MEDIA_IMAGES"
+      ]
     },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/mascot_front.png"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Kopdes POS memerlukan izin kamera untuk memindai barcode barang dan memotret nota pemasok."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Kopdes POS memerlukan izin galeri untuk melampirkan foto nota pemasok.",
+          "cameraPermission": "Kopdes POS memerlukan izin kamera untuk memotret nota fisik pemasok."
+        }
+      ],
+      [
+        "expo-screen-orientation",
+        {
+          "initialOrientation": "LANDSCAPE"
+        }
+      ],
+      "expo-sqlite",
+      "expo-secure-store",
+      "expo-font"
+    ],
     "extra": {
       "targetFormFactor": "android-tablet-landscape",
-      "notes": "TBD-10: Android 8.0+ Tablet landscape split-pane. Dependensi native Expo dipasang penuh pada Phase 3."
+      "apiBaseUrl": "http://10.0.2.2:3001",
+      "notes": "TBD-10: Android 8.0+ (API 26+) Tablet landscape split-pane (>=1024x600 dp)."
     }
   }
 }

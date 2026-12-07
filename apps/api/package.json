@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "bun --watch src/index.ts",
     "start": "bun run src/index.ts",
+    "worker": "bun run src/worker.ts",
+    "olap:backfill": "bun run src/scripts/olap-backfill.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit"
   },
@@ -14,14 +16,20 @@
     "@elysiajs/swagger": "^1.2.2",
     "@kopdes/db": "workspace:*",
     "@kopdes/shared": "workspace:*",
+    "bullmq": "^6.7.13",
     "drizzle-orm": "^0.39.3",
     "elysia": "^1.2.25",
+    "exceljs": "^4.4.0",
     "ioredis": "^5.6.1",
     "jose": "^6.0.10",
+    "nodemailer": "^10.6.4",
+    "pdfkit": "^0.21.0",
     "pino": "^9.6.0",
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@types/nodemailer": "^8.0.2",
+    "@types/pdfkit": "^0.17.7",
     "postgres": "^3.4.5"
   }
 }

@@ -5,16 +5,19 @@ import { formatTanggalKopdes } from "@kopdes/shared/format";
 import {
   AlertCircle,
   CheckCircle2,
+  ImagePlus,
   KeyRound,
   Pencil,
   Plus,
   Power,
   QrCode,
+  ShieldCheck,
   Tablet,
+  Upload,
   Users,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { type FormEvent, Suspense, useCallback, useEffect, useState } from "react";
+import { type FormEvent, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { AppShell } from "../../../components/AppShell.tsx";
 import { StatusBadge } from "../../../components/Badges.tsx";
 import { ModalDialog } from "../../../components/ModalDialog.tsx";
@@ -30,7 +33,6 @@ import {
 } from "../../../lib/types.ts";
 
 type ActiveTab = "kasir" | "perangkat" | "profil";
-const LABEL_CLS = "mb-1.5 block text-[11px] font-bold tracking-[0.12em] text-white/80 uppercase";
 
 function PengurusPenggunaContent() {
   const { user } = useAuth();
@@ -40,21 +42,30 @@ function PengurusPenggunaContent() {
     initialTab === "perangkat" || initialTab === "profil" ? initialTab : "kasir",
   );
 
+  // Kasir state
   const [kasirList, setKasirList] = useState<UserDto[]>([]);
   const [loadingKasir, setLoadingKasir] = useState(true);
   const [kasirModal, setKasirModal] = useState(false);
   const [editingKasir, setEditingKasir] = useState<UserDto | null>(null);
   const [kasirForm, setKasirForm] = useState({ nama: "", username: "", no_hp: "", password: "" });
 
+  // Device state
   const [devices, setDevices] = useState<PerangkatPosDto[]>([]);
   const [loadingDevices, setLoadingDevices] = useState(true);
   const [deviceModal, setDeviceModal] = useState(false);
   const [editingDevice, setEditingDevice] = useState<PerangkatPosDto | null>(null);
   const [deviceForm, setDeviceForm] = useState({ kode_perangkat: "", nama: "" });
 
+  // Profil Kopdes terbatas & QRIS statis
   const [kopdesDetail, setKopdesDetail] = useState<KopdesDto | null>(null);
   const [profilForm, setProfilForm] = useState({ alamat: "", telepon: "", qris_nmid: "" });
   const [profilSuccess, setProfilSuccess] = useState<string | null>(null);
+  const [qrisFile, setQrisFile] = useState<File | null>(null);
+  const [qrisLocalPreview, setQrisLocalPreview] = useState<string | null>(null);
+  const [uploadingQris, setUploadingQris] = useState(false);
+  const [qrisError, setQrisError] = useState<string | null>(null);
+  const [qrisSuccess, setQrisSuccess] = useState<string | null>(null);
+  const qrisInputRef = useRef<HTMLInputElement | null>(null);
 
   const [saving, setSaving] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -113,6 +124,14 @@ function PengurusPenggunaContent() {
     void loadProfil();
   }, [loadKasir, loadDevices, loadProfil]);
 
+  useEffect(() => {
+    return () => {
+      if (qrisLocalPreview) {
+        URL.revokeObjectURL(qrisLocalPreview);
+      }
+    };
+  }, [qrisLocalPreview]);
+
   const handleSaveKasir = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSaving(true);
@@ -144,7 +163,7 @@ function PengurusPenggunaContent() {
           setTempPwInfo({
             username: res.data.user.username,
             password: res.data.temporary_password,
-            title: "Akun Kasir Dibuat",
+            title: "Akun Kasir Berhasil Dibuat",
           });
         }
       }
@@ -171,7 +190,7 @@ function PengurusPenggunaContent() {
       setTempPwInfo({
         username: res.data.username,
         password: res.data.temporary_password,
-        title: "Sandi Kasir Direset",
+        title: "Kata Sandi Kasir Direset",
       });
     } catch (err) {
       setPageError(err instanceof ApiClientError ? err.message : "Gagal mereset kata sandi.");
@@ -251,7 +270,7 @@ function PengurusPenggunaContent() {
     setPageError(null);
     setProfilSuccess(null);
     try {
-      await apiRequest(`/kopdes/${user.kopdes_id}`, {
+      const res = await apiRequest<KopdesDto>(`/kopdes/${user.kopdes_id}`, {
         method: "PATCH",
         body: {
           alamat: profilForm.alamat.trim(),
@@ -259,8 +278,8 @@ function PengurusPenggunaContent() {
           qris_nmid: profilForm.qris_nmid.trim() || null,
         },
       });
+      setKopdesDetail(res.data);
       setProfilSuccess("Profil Kopdes berhasil diperbarui.");
-      await loadProfil();
     } catch (err) {
       setPageError(err instanceof ApiClientError ? err.message : "Gagal memperbarui profil.");
     } finally {
@@ -268,11 +287,71 @@ function PengurusPenggunaContent() {
     }
   };
 
+  const handleSelectQrisFile = (file: File | null) => {
+    setQrisError(null);
+    setQrisSuccess(null);
+    if (qrisLocalPreview) {
+      URL.revokeObjectURL(qrisLocalPreview);
+      setQrisLocalPreview(null);
+    }
+    if (!file) {
+      setQrisFile(null);
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setQrisError("Ukuran berkas QRIS melebihi batas maksimal 5 MB.");
+      setQrisFile(null);
+      return;
+    }
+    setQrisFile(file);
+    setQrisLocalPreview(URL.createObjectURL(file));
+  };
+
+  const handleUploadQris = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!user?.kopdes_id) return;
+    if (!qrisFile) {
+      setQrisError("Pilih berkas gambar QRIS (JPEG, PNG, atau WebP) terlebih dahulu.");
+      return;
+    }
+    setUploadingQris(true);
+    setQrisError(null);
+    setQrisSuccess(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", qrisFile);
+      if (profilForm.qris_nmid.trim()) {
+        fd.append("qris_nmid", profilForm.qris_nmid.trim());
+      }
+      const res = await apiRequest<KopdesDto>(`/kopdes/${user.kopdes_id}/qris`, {
+        method: "POST",
+        body: fd,
+      });
+      setKopdesDetail(res.data);
+      setQrisFile(null);
+      if (qrisLocalPreview) {
+        URL.revokeObjectURL(qrisLocalPreview);
+        setQrisLocalPreview(null);
+      }
+      if (qrisInputRef.current) {
+        qrisInputRef.current.value = "";
+      }
+      setQrisSuccess(
+        "Gambar QRIS statis berhasil diverifikasi (magic bytes) dan disimpan. POS tablet akan menyinkronkan versi terbaru otomatis.",
+      );
+    } catch (err) {
+      setQrisError(
+        err instanceof ApiClientError ? err.message : "Gagal mengunggah gambar QRIS statis.",
+      );
+    } finally {
+      setUploadingQris(false);
+    }
+  };
+
   return (
     <AppShell
-      eyebrow={`02 · UC-15 · ${user?.kopdes?.kode ?? "KOPDES"}`}
-      title="Kasir, Perangkat & Profil"
-      subtitle={`Pengelolaan akun kasir dan tablet POS untuk ${user?.kopdes?.nama ?? "Kopdes Anda"}.`}
+      title="Kasir, Perangkat & QRIS Statis"
+      subtitle={`Pengelolaan akun kasir, tablet POS, serta profil & QRIS statis untuk ${user?.kopdes?.nama ?? "Kopdes Anda"}.`}
       actions={
         tab === "kasir" ? (
           <button
@@ -286,7 +365,7 @@ function PengurusPenggunaContent() {
             }}
             className="kopdes-btn-primary"
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Tambah Kasir
           </button>
         ) : tab === "perangkat" ? (
@@ -301,22 +380,22 @@ function PengurusPenggunaContent() {
             }}
             className="kopdes-btn-primary"
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Daftar Perangkat
           </button>
         ) : null
       }
     >
-      {/* Editorial Underline Tabs (mengikuti gaya navbar _ (32).jpeg) */}
+      {/* Tabs */}
       <div
         role="tablist"
         aria-label="Submenu pengelolaan Kopdes"
-        className="mb-6 flex flex-wrap gap-6 border-b border-white/10"
+        className="mb-5 flex flex-wrap gap-2 border-b border-line pb-3"
       >
         {[
           { id: "kasir" as const, label: "Akun Kasir", icon: Users, count: kasirList.length },
           { id: "perangkat" as const, label: "Perangkat POS", icon: Tablet, count: devices.length },
-          { id: "profil" as const, label: "Profil & QRIS", icon: QrCode },
+          { id: "profil" as const, label: "Profil & QRIS Statis", icon: QrCode },
         ].map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
@@ -330,22 +409,22 @@ function PengurusPenggunaContent() {
                 setPageError(null);
                 setTab(item.id);
               }}
-              className={`relative inline-flex cursor-pointer items-center gap-2 pb-3 text-[11px] font-bold tracking-[0.14em] uppercase transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-                active ? "text-white" : "text-muted hover:text-white/85"
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                active
+                  ? "border-ink bg-ink text-[#F6F1E9]"
+                  : "border-line bg-card text-muted hover:bg-elevated hover:text-ink"
               }`}
             >
-              <Icon className={`h-3.5 w-3.5 ${active ? "text-brand" : ""}`} aria-hidden="true" />
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
               {item.label}
               {item.count !== undefined ? (
-                <span className="font-mono text-[10px] tabular-nums text-subtle">
-                  [{String(item.count).padStart(2, "0")}]
-                </span>
-              ) : null}
-              {active ? (
                 <span
-                  className="absolute bottom-[-1px] left-0 h-[2px] w-full bg-brand"
-                  aria-hidden="true"
-                />
+                  className={`rounded-full px-2 py-0.5 font-mono text-[10px] tabular-nums ${
+                    active ? "bg-[#F6F1E9]/18 text-[#F6F1E9]" : "bg-elevated text-muted"
+                  }`}
+                >
+                  {item.count}
+                </span>
               ) : null}
             </button>
           );
@@ -355,9 +434,9 @@ function PengurusPenggunaContent() {
       {pageError ? (
         <div
           role="alert"
-          className="mb-4 flex items-center gap-2 rounded-[2px] border border-[#F87171]/35 bg-[#EF4444]/12 px-4 py-3 text-xs text-[#FECACA]"
+          className="kopdes-alert-error mb-4 flex items-center gap-2 px-4 py-3 text-sm"
         >
-          <AlertCircle className="h-4 w-4 shrink-0 text-[#F87171]" aria-hidden="true" />
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           {pageError}
         </div>
       ) : null}
@@ -380,23 +459,21 @@ function PengurusPenggunaContent() {
             <tbody>
               {loadingKasir ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-xs text-muted">
+                  <td colSpan={5} className="py-10 text-center text-muted">
                     Memuat akun kasir…
                   </td>
                 </tr>
               ) : kasirList.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-xs text-muted">
+                  <td colSpan={5} className="py-10 text-center text-muted">
                     Belum ada akun kasir terdaftar.
                   </td>
                 </tr>
               ) : (
                 kasirList.map((row) => (
                   <tr key={row.id}>
-                    <th scope="row" className="text-white">
-                      {row.nama}
-                    </th>
-                    <td data-label="Username" className="font-mono text-xs text-subtle">
+                    <th scope="row">{row.nama}</th>
+                    <td data-label="Username" className="font-mono text-xs text-muted">
                       @{row.username}
                     </td>
                     <td data-label="No. HP" className="font-mono text-xs tabular-nums text-muted">
@@ -423,27 +500,27 @@ function PengurusPenggunaContent() {
                           }}
                           className="kopdes-btn-ghost"
                         >
-                          <Pencil className="h-3 w-3" aria-hidden="true" />
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                           Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => void resetKasirPw(row)}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-[2px] border border-[#FBBF24]/30 px-2.5 py-1.5 text-xs font-semibold text-[#FCD34D] hover:bg-[#F59E0B]/12"
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#E2CCA4] px-2.5 py-1.5 text-xs font-semibold text-[#714A10] hover:bg-[#EFE0C3]"
                         >
-                          <KeyRound className="h-3 w-3" aria-hidden="true" />
-                          Reset
+                          <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                          Reset Sandi
                         </button>
                         <button
                           type="button"
                           onClick={() => void toggleKasirStatus(row)}
-                          className={`inline-flex cursor-pointer items-center gap-1 rounded-[2px] border px-2.5 py-1.5 text-xs font-semibold ${
+                          className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-semibold ${
                             row.status === "AKTIF"
-                              ? "border-[#F87171]/30 text-[#FCA5A5] hover:bg-[#EF4444]/12"
-                              : "border-[#4ADE80]/30 text-[#86EFAC] hover:bg-[#22C55E]/12"
+                              ? "border-[#E3BFB6] text-[#8A2C1C] hover:bg-[#EED5CE]"
+                              : "border-[#C2D3BE] text-[#2F4F2B] hover:bg-[#DCE7D9]"
                           }`}
                         >
-                          <Power className="h-3 w-3" aria-hidden="true" />
+                          <Power className="h-3.5 w-3.5" aria-hidden="true" />
                           {row.status === "AKTIF" ? "Nonaktif" : "Aktifkan"}
                         </button>
                       </div>
@@ -474,26 +551,24 @@ function PengurusPenggunaContent() {
             <tbody>
               {loadingDevices ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-xs text-muted">
+                  <td colSpan={5} className="py-10 text-center text-muted">
                     Memuat perangkat POS…
                   </td>
                 </tr>
               ) : devices.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-xs text-muted">
+                  <td colSpan={5} className="py-10 text-center text-muted">
                     Belum ada tablet POS terdaftar.
                   </td>
                 </tr>
               ) : (
                 devices.map((dev) => (
                   <tr key={dev.id}>
-                    <th scope="row" className="font-mono text-xs tabular-nums text-white">
+                    <th scope="row" className="font-mono text-xs tabular-nums">
                       {dev.kode_perangkat}
                     </th>
-                    <td data-label="Nama Tablet" className="text-slate-200">
-                      {dev.nama}
-                    </td>
-                    <td data-label="Sinkron Terakhir" className="text-xs text-muted">
+                    <td data-label="Nama Tablet">{dev.nama}</td>
+                    <td data-label="Sinkron Terakhir" className="text-xs text-muted tabular-nums">
                       {dev.last_sync_at
                         ? formatTanggalKopdes(dev.last_sync_at, zonaWaktu)
                         : "Belum pernah sinkron"}
@@ -514,19 +589,19 @@ function PengurusPenggunaContent() {
                           }}
                           className="kopdes-btn-ghost"
                         >
-                          <Pencil className="h-3 w-3" aria-hidden="true" />
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                           Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => void toggleDeviceStatus(dev)}
-                          className={`inline-flex cursor-pointer items-center gap-1 rounded-[2px] border px-2.5 py-1.5 text-xs font-semibold ${
+                          className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-semibold ${
                             dev.status === "AKTIF"
-                              ? "border-[#F87171]/30 text-[#FCA5A5] hover:bg-[#EF4444]/12"
-                              : "border-[#4ADE80]/30 text-[#86EFAC] hover:bg-[#22C55E]/12"
+                              ? "border-[#E3BFB6] text-[#8A2C1C] hover:bg-[#EED5CE]"
+                              : "border-[#C2D3BE] text-[#2F4F2B] hover:bg-[#DCE7D9]"
                           }`}
                         >
-                          <Power className="h-3 w-3" aria-hidden="true" />
+                          <Power className="h-3.5 w-3.5" aria-hidden="true" />
                           {dev.status === "AKTIF" ? "Nonaktif" : "Aktifkan"}
                         </button>
                       </div>
@@ -540,81 +615,214 @@ function PengurusPenggunaContent() {
       ) : null}
 
       {tab === "profil" ? (
-        <div className="relative max-w-xl rounded-[2px] border border-white/10 bg-card p-6">
-          <span className="absolute left-0 top-0 h-[2px] w-16 bg-brand" aria-hidden="true" />
+        <div className="grid gap-6 lg:grid-cols-2">
+          {/* Profil Terbatas Koperasi */}
+          <section className="rounded-[12px] border border-line bg-card p-6">
+            <h2 className="font-display text-2xl font-medium tracking-[-0.01em] text-ink">
+              Profil Gerai Terbatas
+            </h2>
+            <p className="mt-1 text-xs text-muted">
+              Pengurus dapat mengubah alamat, telepon, dan NMID QRIS Kopdes sendiri. Identitas
+              wilayah &amp; kode dikelola Administrator.
+            </p>
 
-          {profilSuccess ? (
-            <output className="mb-4 flex items-center gap-2 rounded-[2px] border border-[#4ADE80]/30 bg-[#22C55E]/10 px-3.5 py-2.5 text-xs text-[#BBF7D0]">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#4ADE80]" aria-hidden="true" />
-              {profilSuccess}
-            </output>
-          ) : null}
+            {profilSuccess ? (
+              <output className="kopdes-alert-success mt-4 flex items-center gap-2 px-3.5 py-2.5 text-sm">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {profilSuccess}
+              </output>
+            ) : null}
 
-          <form onSubmit={handleSaveProfil} className="space-y-4">
-            <div className="rounded-[2px] border border-white/10 bg-[#0c1218] p-4 text-xs text-muted">
-              <div className="font-display text-xl font-bold text-white uppercase">
-                {kopdesDetail?.nama ?? "…"}
+            <form onSubmit={handleSaveProfil} className="mt-5 space-y-4">
+              <div className="rounded-[10px] border border-line bg-canvas p-3.5 text-xs text-muted">
+                <div className="font-semibold text-ink">{kopdesDetail?.nama ?? "…"}</div>
+                <div className="mt-1 font-mono text-[11px]">
+                  Kode: <span className="text-ink">{kopdesDetail?.kode}</span> · Slug:{" "}
+                  <span className="text-ink">/{kopdesDetail?.slug}</span>
+                </div>
+                <div className="mt-0.5">
+                  {kopdesDetail?.desa_kelurahan}, Kec. {kopdesDetail?.kecamatan},{" "}
+                  {kopdesDetail?.kab_kota_nama}, {kopdesDetail?.provinsi_nama}
+                </div>
               </div>
-              <div className="mt-1 font-mono text-[11px]">
-                Kode: <span className="text-white">{kopdesDetail?.kode}</span> · Slug:{" "}
-                <span className="text-white">/{kopdesDetail?.slug}</span>
+
+              <div>
+                <label htmlFor="p-alamat" className="mb-1 block text-xs font-semibold text-ink">
+                  Alamat Gerai *
+                </label>
+                <textarea
+                  id="p-alamat"
+                  name="alamat"
+                  required
+                  minLength={5}
+                  rows={2}
+                  autoComplete="street-address"
+                  value={profilForm.alamat}
+                  onChange={(e) => setProfilForm((p) => ({ ...p, alamat: e.target.value }))}
+                  className="kopdes-input"
+                />
               </div>
-              <div className="mt-0.5">
-                {kopdesDetail?.kab_kota_nama}, {kopdesDetail?.provinsi_nama}
+
+              <div>
+                <label htmlFor="p-tel" className="mb-1 block text-xs font-semibold text-ink">
+                  Telepon Gerai
+                </label>
+                <input
+                  id="p-tel"
+                  name="telepon"
+                  type="tel"
+                  autoComplete="tel"
+                  value={profilForm.telepon}
+                  onChange={(e) => setProfilForm((p) => ({ ...p, telepon: e.target.value }))}
+                  className="kopdes-input font-mono"
+                />
               </div>
+
+              <div>
+                <label htmlFor="p-nmid" className="mb-1 block text-xs font-semibold text-ink">
+                  NMID QRIS Statis Koperasi
+                </label>
+                <input
+                  id="p-nmid"
+                  name="qris_nmid"
+                  spellCheck={false}
+                  maxLength={64}
+                  value={profilForm.qris_nmid}
+                  onChange={(e) => setProfilForm((p) => ({ ...p, qris_nmid: e.target.value }))}
+                  placeholder="ID1026004918273"
+                  className="kopdes-input font-mono"
+                />
+              </div>
+
+              <div className="flex justify-end border-t border-line pt-4">
+                <button type="submit" disabled={saving} className="kopdes-btn-primary">
+                  {saving ? "Menyimpan…" : "Simpan Profil"}
+                </button>
+              </div>
+            </form>
+          </section>
+
+          {/* Unggah Gambar QRIS Statis */}
+          <section className="rounded-[12px] border border-line bg-card p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-2xl font-medium tracking-[-0.01em] text-ink">
+                  Gambar QRIS Statis
+                </h2>
+                <p className="mt-1 text-xs text-muted">
+                  Ditampilkan di layar Checkout QRIS tablet POS (di-cache lokal untuk mode offline).
+                </p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#BDD0D9] bg-[#E3ECF0] px-2 py-1 text-[10px] font-bold tracking-[0.06em] text-[#284958] uppercase">
+                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                Signed URL
+              </span>
             </div>
 
-            <div>
-              <label htmlFor="p-alamat" className={LABEL_CLS}>
-                Alamat Gerai *
-              </label>
-              <input
-                id="p-alamat"
-                required
-                minLength={5}
-                value={profilForm.alamat}
-                onChange={(e) => setProfilForm((p) => ({ ...p, alamat: e.target.value }))}
-                className="kopdes-input"
-              />
+            {qrisSuccess ? (
+              <output className="kopdes-alert-success mt-4 flex items-center gap-2 px-3.5 py-2.5 text-xs leading-relaxed">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {qrisSuccess}
+              </output>
+            ) : null}
+
+            {qrisError ? (
+              <div
+                role="alert"
+                className="kopdes-alert-error mt-4 flex items-center gap-2 px-3.5 py-2.5 text-xs leading-relaxed"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {qrisError}
+              </div>
+            ) : null}
+
+            <div className="mt-5 flex flex-col items-center justify-center rounded-[10px] border border-dashed border-line bg-canvas p-5 text-center">
+              {qrisLocalPreview ? (
+                <>
+                  <img
+                    src={qrisLocalPreview}
+                    alt="Pratinjau QRIS baru"
+                    className="max-h-60 rounded-[10px] border border-line bg-white p-2.5 shadow-[0_2px_8px_rgba(26,41,53,0.06)] object-contain"
+                  />
+                  <span className="mt-2.5 text-[11px] font-semibold text-[#714A10]">
+                    Pratinjau berkas baru (belum diunggah) · {qrisFile?.name}
+                  </span>
+                </>
+              ) : kopdesDetail?.qris_signed_url ? (
+                <>
+                  <img
+                    src={kopdesDetail.qris_signed_url}
+                    alt={`QRIS Statis ${kopdesDetail.nama}`}
+                    className="max-h-60 rounded-[10px] border border-line bg-white p-2.5 shadow-[0_2px_8px_rgba(26,41,53,0.06)] object-contain"
+                  />
+                  <span className="mt-2.5 text-[11px] text-[#2F4F2B]">
+                    QRIS aktif terpasang · NMID: {kopdesDetail.qris_nmid ?? "Belum diisi"}
+                  </span>
+                  <span className="mt-0.5 text-[10px] text-subtle">
+                    Diakses privat via tautan bertanda tangan HMAC (TTL 5 menit).
+                  </span>
+                </>
+              ) : (
+                <div className="py-8">
+                  <ImagePlus className="mx-auto h-8 w-8 text-subtle" aria-hidden="true" />
+                  <p className="mt-2 text-xs font-semibold text-ink">
+                    Belum ada gambar QRIS statis terunggah
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted">
+                    Unggah poster/QR merchant resmi koperasi Anda (JPEG, PNG, WebP, maks. 5 MB).
+                  </p>
+                </div>
+              )}
             </div>
 
-            <div>
-              <label htmlFor="p-tel" className={LABEL_CLS}>
-                Telepon
-              </label>
-              <input
-                id="p-tel"
-                type="tel"
-                value={profilForm.telepon}
-                onChange={(e) => setProfilForm((p) => ({ ...p, telepon: e.target.value }))}
-                className="kopdes-input"
-              />
-            </div>
+            <form onSubmit={handleUploadQris} className="mt-4 space-y-3">
+              <div>
+                <label htmlFor="p-qris-file" className="mb-1 block text-xs font-semibold text-ink">
+                  Pilih Berkas Gambar QRIS (JPEG / PNG / WebP, ≤ 5 MB)
+                </label>
+                <input
+                  ref={qrisInputRef}
+                  id="p-qris-file"
+                  name="file"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => handleSelectQrisFile(e.target.files?.[0] ?? null)}
+                  className="block w-full rounded-[10px] border border-line bg-canvas p-2 text-xs text-muted file:mr-3 file:cursor-pointer file:rounded-[10px] file:border file:border-line file:bg-elevated file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ink hover:file:bg-line"
+                />
+                <p className="mt-1 text-[10px] text-subtle">
+                  Isi berkas divalidasi via <em>magic bytes</em> &amp; SHA-256 checksum di luar
+                  webroot. Tidak diekspos ke web publik.
+                </p>
+              </div>
 
-            <div>
-              <label htmlFor="p-nmid" className={LABEL_CLS}>
-                NMID QRIS Statis Koperasi
-              </label>
-              <input
-                id="p-nmid"
-                spellCheck={false}
-                value={profilForm.qris_nmid}
-                onChange={(e) => setProfilForm((p) => ({ ...p, qris_nmid: e.target.value }))}
-                placeholder="ID1026004918273"
-                className="kopdes-input font-mono"
-              />
-              <p className="mt-1.5 text-xs text-subtle">
-                Unggah berkas gambar QRIS statis akan diaktifkan pada{" "}
-                <strong className="text-muted">Phase 2</strong>.
-              </p>
-            </div>
-
-            <div className="flex justify-end border-t border-white/10 pt-4">
-              <button type="submit" disabled={saving} className="kopdes-btn-primary">
-                {saving ? "Menyimpan…" : "Simpan Profil"}
-              </button>
-            </div>
-          </form>
+              <div className="flex justify-end gap-2 pt-1">
+                {qrisFile ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleSelectQrisFile(null);
+                      if (qrisInputRef.current) qrisInputRef.current.value = "";
+                    }}
+                    className="kopdes-btn-ghost"
+                  >
+                    Batalkan Pilihan
+                  </button>
+                ) : null}
+                <button
+                  type="submit"
+                  disabled={uploadingQris || !qrisFile}
+                  className="kopdes-btn-primary"
+                >
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  {uploadingQris
+                    ? "Mengunggah…"
+                    : kopdesDetail?.qris_has_image
+                      ? "Ganti Gambar QRIS"
+                      : "Unggah QRIS Statis"}
+                </button>
+              </div>
+            </form>
+          </section>
         </div>
       ) : null}
 
@@ -622,7 +830,7 @@ function PengurusPenggunaContent() {
       <ModalDialog
         open={kasirModal}
         onClose={() => setKasirModal(false)}
-        title={editingKasir ? `Edit @${editingKasir.username}` : "Tambah Akun Kasir"}
+        title={editingKasir ? `Edit Kasir @${editingKasir.username}` : "Tambah Akun Kasir"}
         description={
           editingKasir
             ? "Perbarui identitas dasar kasir."
@@ -630,16 +838,13 @@ function PengurusPenggunaContent() {
         }
       >
         {modalError ? (
-          <div
-            role="alert"
-            className="mb-4 rounded-[2px] border border-[#F87171]/35 bg-[#EF4444]/12 p-3 text-xs text-[#FECACA]"
-          >
+          <div role="alert" className="kopdes-alert-error mb-4 p-3 text-sm">
             {modalError}
           </div>
         ) : null}
         <form onSubmit={handleSaveKasir} className="space-y-4">
           <div>
-            <label htmlFor="ksr-nama" className={LABEL_CLS}>
+            <label htmlFor="ksr-nama" className="mb-1 block text-xs font-semibold text-ink">
               Nama Lengkap *
             </label>
             <input
@@ -651,7 +856,7 @@ function PengurusPenggunaContent() {
             />
           </div>
           <div>
-            <label htmlFor="ksr-uname" className={LABEL_CLS}>
+            <label htmlFor="ksr-uname" className="mb-1 block text-xs font-semibold text-ink">
               Username *
             </label>
             <input
@@ -668,11 +873,11 @@ function PengurusPenggunaContent() {
               className="kopdes-input font-mono"
             />
             {fieldErrors.username ? (
-              <p className="mt-1 text-xs text-[#F87171]">{fieldErrors.username}</p>
+              <p className="mt-1 text-xs text-[#8A2C1C]">{fieldErrors.username}</p>
             ) : null}
           </div>
           <div>
-            <label htmlFor="ksr-hp" className={LABEL_CLS}>
+            <label htmlFor="ksr-hp" className="mb-1 block text-xs font-semibold text-ink">
               No. HP (Opsional)
             </label>
             <input
@@ -680,12 +885,12 @@ function PengurusPenggunaContent() {
               type="tel"
               value={kasirForm.no_hp}
               onChange={(e) => setKasirForm((p) => ({ ...p, no_hp: e.target.value }))}
-              className="kopdes-input"
+              className="kopdes-input font-mono"
             />
           </div>
           {!editingKasir ? (
             <div>
-              <label htmlFor="ksr-pw" className={LABEL_CLS}>
+              <label htmlFor="ksr-pw" className="mb-1 block text-xs font-semibold text-ink">
                 Kata Sandi Awal (Opsional)
               </label>
               <input
@@ -694,12 +899,12 @@ function PengurusPenggunaContent() {
                 autoComplete="new-password"
                 value={kasirForm.password}
                 onChange={(e) => setKasirForm((p) => ({ ...p, password: e.target.value }))}
-                placeholder="Kosongkan = auto-generate"
+                placeholder="Kosongkan = generate otomatis"
                 className="kopdes-input"
               />
             </div>
           ) : null}
-          <div className="flex justify-end gap-2 border-t border-white/10 pt-4">
+          <div className="flex justify-end gap-2 border-t border-line pt-4">
             <button type="button" onClick={() => setKasirModal(false)} className="kopdes-btn-ghost">
               Batal
             </button>
@@ -714,20 +919,19 @@ function PengurusPenggunaContent() {
       <ModalDialog
         open={deviceModal}
         onClose={() => setDeviceModal(false)}
-        title={editingDevice ? `Edit ${editingDevice.kode_perangkat}` : "Daftarkan Tablet POS"}
-        description="Kode perangkat menjadi bagian nomor transaksi offline (BR-16) agar tidak bentrok antar tablet."
+        title={
+          editingDevice ? `Edit Perangkat ${editingDevice.kode_perangkat}` : "Daftarkan Tablet POS"
+        }
+        description="Kode perangkat menjadi bagian nomor transaksi offline agar tidak bentrok antar tablet."
       >
         {modalError ? (
-          <div
-            role="alert"
-            className="mb-4 rounded-[2px] border border-[#F87171]/35 bg-[#EF4444]/12 p-3 text-xs text-[#FECACA]"
-          >
+          <div role="alert" className="kopdes-alert-error mb-4 p-3 text-sm">
             {modalError}
           </div>
         ) : null}
         <form onSubmit={handleSaveDevice} className="space-y-4">
           <div>
-            <label htmlFor="dev-kode" className={LABEL_CLS}>
+            <label htmlFor="dev-kode" className="mb-1 block text-xs font-semibold text-ink">
               Kode Perangkat *
             </label>
             <input
@@ -747,11 +951,11 @@ function PengurusPenggunaContent() {
               className="kopdes-input font-mono uppercase"
             />
             {fieldErrors.kode_perangkat ? (
-              <p className="mt-1 text-xs text-[#F87171]">{fieldErrors.kode_perangkat}</p>
+              <p className="mt-1 text-xs text-[#8A2C1C]">{fieldErrors.kode_perangkat}</p>
             ) : null}
           </div>
           <div>
-            <label htmlFor="dev-nama" className={LABEL_CLS}>
+            <label htmlFor="dev-nama" className="mb-1 block text-xs font-semibold text-ink">
               Nama Perangkat *
             </label>
             <input
@@ -763,7 +967,7 @@ function PengurusPenggunaContent() {
               className="kopdes-input"
             />
           </div>
-          <div className="flex justify-end gap-2 border-t border-white/10 pt-4">
+          <div className="flex justify-end gap-2 border-t border-line pt-4">
             <button
               type="button"
               onClick={() => setDeviceModal(false)}
@@ -794,7 +998,7 @@ export default function PengurusPenggunaPage() {
     <Suspense
       fallback={
         <div className="flex min-h-dvh items-center justify-center bg-canvas text-xs tracking-[0.14em] text-muted uppercase">
-          Memuat…
+          Memuat halaman…
         </div>
       }
     >

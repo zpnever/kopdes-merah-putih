@@ -10,6 +10,7 @@ import {
   loginUser,
   logoutUser,
   rotateRefreshToken,
+  updateOwnProfile,
 } from "./service.ts";
 import { buildAuthCookies, buildClearAuthCookies } from "./tokens.ts";
 
@@ -44,6 +45,26 @@ const changePasswordSchema = z.object({
   password_baru: strongPasswordSchema,
   current_refresh_token: z.string().min(16).optional(),
 });
+
+const updateOwnProfileSchema = z
+  .object({
+    nama: z
+      .string()
+      .trim()
+      .min(2, "Nama minimal 2 karakter")
+      .max(120, "Nama maksimal 120 karakter")
+      .optional(),
+    no_hp: z
+      .string()
+      .trim()
+      .max(32, "Nomor HP maksimal 32 karakter")
+      .regex(/^[0-9+\-\s()]*$/, "Nomor HP hanya boleh berisi angka, spasi, +, -, atau tanda kurung")
+      .nullable()
+      .optional(),
+  })
+  .refine((data) => data.nama !== undefined || data.no_hp !== undefined, {
+    message: "Minimal satu kolom profil (nama atau no_hp) harus dikirim.",
+  });
 
 function appendSetCookies(headers: Headers, cookies: string[]): void {
   for (const c of cookies) {
@@ -160,6 +181,14 @@ export const authRoutes = new Elysia({ prefix: "/auth", detail: { tags: ["Auth"]
     const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
     const user = await requireAuth(request);
     const profile = await getCurrentUserProfile(user.id);
+    return ok(profile, requestId);
+  })
+  .patch("/me", async ({ request, body }) => {
+    const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
+    const meta = extractRequestMeta(request, requestId);
+    const user = await requireAuth(request);
+    const input = parseZod(updateOwnProfileSchema, body);
+    const profile = await updateOwnProfile(user.id, input, meta);
     return ok(profile, requestId);
   })
   .patch("/password", async ({ request, body }) => {

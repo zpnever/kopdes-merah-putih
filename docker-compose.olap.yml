@@ -1,0 +1,38 @@
+# ==============================================================================
+# Kopdes Merah Putih — Optional OLAP Profile (ClickHouse 24.8 — Phase 6)
+# Jalankan bersama compose utama:
+#   docker compose -f docker-compose.yml -f docker-compose.olap.yml up -d clickhouse
+# ==============================================================================
+
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8-alpine
+    container_name: kopdes-clickhouse
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: analytics_internal
+      CLICKHOUSE_USER: ${CLICKHOUSE_ADMIN_USER:-kopdes_ch_admin}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_ADMIN_PASSWORD:-kopdes_ch_admin_dev_only}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+      TZ: UTC
+    ports:
+      - "127.0.0.1:${CLICKHOUSE_HTTP_PORT:-8123}:8123"
+      - "127.0.0.1:${CLICKHOUSE_NATIVE_PORT:-9000}:9000"
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    volumes:
+      - kopdes_chdata:/var/lib/clickhouse
+      - ./infra/clickhouse/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:8123/ping || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
+    networks:
+      - kopdes-net
+
+volumes:
+  kopdes_chdata:

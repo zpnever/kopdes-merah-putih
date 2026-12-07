@@ -43,6 +43,36 @@ services:
     networks:
       - kopdes-net
 
+  price-engine:
+    build:
+      context: ./apps/price-engine
+      dockerfile: Dockerfile
+    container_name: kopdes-price-engine
+    restart: unless-stopped
+    environment:
+      SERVICE_AUTH_TOKEN: ${SERVICE_AUTH_TOKEN:-dev_only_service_auth_token_replace_in_prod}
+      PRICE_ADAPTER: ${PRICE_ADAPTER:-pihps}
+      PIHPS_OIL_DENSITY_KG_PER_L: ${PIHPS_OIL_DENSITY_KG_PER_L:-0.90}
+      PIHPS_LOOKBACK_DAYS: ${PIHPS_LOOKBACK_DAYS:-7}
+      PIHPS_CONCURRENCY: ${PIHPS_CONCURRENCY:-3}
+      TZ: UTC
+    ports:
+      - "127.0.0.1:${PRICE_ENGINE_PORT:-8000}:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - kopdes-net
+
 volumes:
   kopdes_pgdata:
   kopdes_redisdata:

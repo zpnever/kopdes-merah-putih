@@ -39,3 +39,4 @@ export async function closeInternalRwDb(): Promise<void> {
 }
 
 export { schema };
+export { PIHPS_DEFAULT_TARGET_CODES } from "./seed-reference-data.ts";

@@ -3,15 +3,35 @@ import { swagger } from "@elysiajs/swagger";
 import { getInternalSqlClient } from "@kopdes/db/internal";
 import { getPublicSqlClient } from "@kopdes/db/public";
 import { Elysia } from "elysia";
+import { pingClickHouse } from "./lib/clickhouse.ts";
 import { env } from "./lib/env.ts";
 import { AppError, isPgForeignKeyViolation, isPgUniqueViolation } from "./lib/errors.ts";
 import { fail } from "./lib/http.ts";
 import { logger } from "./lib/logger.ts";
 import { pingRedis } from "./lib/redis.ts";
+import { anomaliRoutes } from "./modules/anomali/routes.ts";
+import { auditTrailRoutes } from "./modules/audit/routes.ts";
 import { authRoutes } from "./modules/auth/routes.ts";
+import { pemasokRoutes } from "./modules/barang/pemasok.ts";
+import { promoRoutes } from "./modules/barang/promo.ts";
+import { barangRoutes } from "./modules/barang/routes.ts";
+import { stokRoutes } from "./modules/barang/stok.ts";
+import { dashboardRoutes } from "./modules/dashboard/routes.ts";
+import { filesRoutes } from "./modules/files/routes.ts";
+import { jobsRoutes } from "./modules/harga/jobs.ts";
+import { checkPriceEngineHealth } from "./modules/harga/price-engine.ts";
+import { hargaReferensiRoutes, komoditasReferensiRoutes } from "./modules/harga/routes.ts";
+import { kepatuhanRoutes } from "./modules/kepatuhan/routes.ts";
+import { keuanganBuktiRoutes } from "./modules/keuangan/bukti.ts";
+import { keuanganRoutes } from "./modules/keuangan/routes.ts";
+import { konfigurasiAmbangRoutes } from "./modules/konfigurasi/routes.ts";
 import { kopdesRoutes } from "./modules/kopdes/routes.ts";
+import { kritikSaranRoutes } from "./modules/kritik/routes.ts";
+import { notifikasiRoutes } from "./modules/notifikasi/routes.ts";
 import { perangkatPosRoutes } from "./modules/perangkat-pos/routes.ts";
+import { posRoutes } from "./modules/pos/routes.ts";
 import { publicPlugin } from "./modules/public/index.ts";
+import { laporanRoutes } from "./modules/reports/routes.ts";
 import { usersRoutes } from "./modules/users/routes.ts";
 import { wilayahRoutes } from "./modules/wilayah/routes.ts";
 
@@ -33,6 +53,8 @@ function getAllowedCorsOrigins(): string[] {
     origins.add("http://127.0.0.1:3000");
     origins.add("http://localhost:3002");
     origins.add("http://127.0.0.1:3002");
+    origins.add("http://localhost:8081");
+    origins.add("http://127.0.0.1:8081");
   }
   return [...origins];
 }
@@ -42,7 +64,26 @@ const internalPlugin = new Elysia({ prefix: "/api/v1/internal" })
   .use(wilayahRoutes)
   .use(kopdesRoutes)
   .use(usersRoutes)
-  .use(perangkatPosRoutes);
+  .use(perangkatPosRoutes)
+  .use(filesRoutes)
+  .use(komoditasReferensiRoutes)
+  .use(hargaReferensiRoutes)
+  .use(jobsRoutes)
+  .use(kritikSaranRoutes)
+  .use(barangRoutes)
+  .use(pemasokRoutes)
+  .use(promoRoutes)
+  .use(stokRoutes)
+  .use(posRoutes)
+  .use(keuanganBuktiRoutes)
+  .use(keuanganRoutes)
+  .use(konfigurasiAmbangRoutes)
+  .use(anomaliRoutes)
+  .use(notifikasiRoutes)
+  .use(kepatuhanRoutes)
+  .use(dashboardRoutes)
+  .use(auditTrailRoutes)
+  .use(laporanRoutes);
 
 export function createApp() {
   const app = new Elysia()
@@ -143,9 +184,32 @@ export function createApp() {
             { name: "Public", description: "Namespace publik tanpa login (BR-10)" },
             { name: "Auth", description: "Autentikasi JWT & rotasi refresh token" },
             { name: "Wilayah", description: "Master wilayah Kemendagri" },
-            { name: "Kopdes", description: "Manajemen entitas Kopdes (UC-29)" },
+            { name: "Kopdes", description: "Manajemen entitas Kopdes & QRIS statis (UC-29)" },
             { name: "Users", description: "Manajemen akun internal & kasir (UC-15, UC-29)" },
             { name: "Perangkat POS", description: "Registrasi perangkat tablet POS" },
+            { name: "Files", description: "Unduhan berkas aman bertoken HMAC 5 menit" },
+            { name: "Harga Referensi", description: "Master komoditas baku & HET/PIHPS manual" },
+            {
+              name: "Price Engine Jobs",
+              description: "Pemicu manual & log eksekusi PIHPS Price Engine (FR-HRG-11)",
+            },
+            {
+              name: "Kritik & Saran",
+              description: "Kelola & tanggapi masukan masyarakat (UC-28)",
+            },
+            { name: "Barang", description: "Master barang, riwayat harga & foto katalog (UC-10)" },
+            { name: "Promo & Grosir", description: "Aturan promo/grosir non-HET (BR-17)" },
+            { name: "Pemasok", description: "Daftar pemasok mitra terverifikasi" },
+            { name: "Stok & Opname", description: "Saldo stok real-time, mutasi & opname (UC-11)" },
+            {
+              name: "POS",
+              description:
+                "Sinkronisasi offline-first, penjualan, pembelian, void & sesi kasir (UC-06..09)",
+            },
+            {
+              name: "Bukti Transaksi",
+              description: "Unggah & signed-download nota pembelian / bukti transaksi",
+            },
           ],
         },
       }),
@@ -165,12 +229,17 @@ export function createApp() {
     .get(
       "/ready",
       async ({ set }) => {
-        const [pgInternal, pgPublic, redis] = await Promise.all([
+        const [pgInternal, pgPublic, redis, priceEngine, clickhouse] = await Promise.all([
           checkPostgres(getInternalSqlClient()),
           checkPostgres(getPublicSqlClient()),
           pingRedis(),
+          checkPriceEngineHealth(1500),
+          env.analyticsDriver === "clickhouse" || env.olapSyncEnabled
+            ? pingClickHouse(1500)
+            : Promise.resolve<"disabled">("disabled"),
         ]);
 
+        // FR-HRG-10: Kegagalan/offline Price Engine atau ClickHouse opsional tidak menjatuhkan API utama
         const ready = pgInternal === "ok" && pgPublic === "ok" && redis === "ok";
         if (!ready) {
           set.status = 503;
@@ -178,10 +247,13 @@ export function createApp() {
 
         return {
           status: ready ? "ready" : "degraded",
+          analytics_driver: env.analyticsDriver,
           checks: {
             postgres_internal_rw: pgInternal,
             postgres_public_ro: pgPublic,
             redis,
+            price_engine: priceEngine.status === "ok" ? "ok" : "unavailable",
+            clickhouse,
           },
           timestamp: new Date().toISOString(),
         };

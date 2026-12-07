@@ -1,8 +1,10 @@
 import { DEFAULT_BOBOT_KEPATUHAN, DEFAULT_THRESHOLDS } from "@kopdes/shared/constants";
 import { klasifikasiHarga } from "@kopdes/shared/rules";
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema/index.ts";
+import { ALL_KOMODITAS_SEED, ALL_WILAYAH_SEED } from "./seed-reference-data.ts";
 
 // Deterministic UUID helpers agar seed 100% idempoten (ON CONFLICT DO NOTHING)
 const u = (group: string, num: number) =>
@@ -25,22 +27,18 @@ export async function runSeed(url?: string): Promise<void> {
   try {
     console.log("[db:seed] Mulai seeding data deterministik (idempoten)...");
 
-    // 1. Wilayah (Nasional + 3 Provinsi + 6 Kab/Kota)
+    // 1. Wilayah (1 Nasional + 38 Provinsi Kemendagri + 98 Kab/Kota BI + 3 pilot non-BI = 140)
     await db
       .insert(schema.wilayah)
-      .values([
-        { kode: "00", nama: "Nasional", level: "NASIONAL", parentKode: null },
-        { kode: "32", nama: "Jawa Barat", level: "PROVINSI", parentKode: "00" },
-        { kode: "33", nama: "Jawa Tengah", level: "PROVINSI", parentKode: "00" },
-        { kode: "35", nama: "Jawa Timur", level: "PROVINSI", parentKode: "00" },
-        { kode: "3204", nama: "Kab. Bandung", level: "KAB_KOTA", parentKode: "32" },
-        { kode: "3273", nama: "Kota Bandung", level: "KAB_KOTA", parentKode: "32" },
-        { kode: "3302", nama: "Kab. Banyumas", level: "KAB_KOTA", parentKode: "33" },
-        { kode: "3374", nama: "Kota Semarang", level: "KAB_KOTA", parentKode: "33" },
-        { kode: "3507", nama: "Kab. Malang", level: "KAB_KOTA", parentKode: "35" },
-        { kode: "3578", nama: "Kota Surabaya", level: "KAB_KOTA", parentKode: "35" },
-      ])
-      .onConflictDoNothing();
+      .values([...ALL_WILAYAH_SEED])
+      .onConflictDoUpdate({
+        target: schema.wilayah.kode,
+        set: {
+          nama: sql`excluded.nama`,
+          level: sql`excluded.level`,
+          parentKode: sql`excluded.parent_kode`,
+        },
+      });
 
     // 2. 10 Kopdes Pilot (incl. KMPSKM Sukamaju sesuai Mockup Figma)
     const kopdesList = [
@@ -207,111 +205,21 @@ export async function runSeed(url?: string): Promise<void> {
       )
       .onConflictDoNothing();
 
-    // 3. 10 Komoditas Referensi
-    const komoditasList = [
-      {
-        id: u("2000", 1),
-        kode: "BERAS_SPHP",
-        namaBaku: "Beras Medium SPHP",
-        kategori: "Beras & Pangan",
-        satuanBaku: "kg",
-        kodePihps: "PIHPS_BERAS_MED",
-        kodeHargaAcuan: "HET_BERAS_SPHP",
-        isKomoditasTeregulasiDefault: true,
-      },
-      {
-        id: u("2000", 2),
-        kode: "MINYAKITA",
-        namaBaku: "Minyak Goreng Minyakita",
-        kategori: "Minyak & Gula",
-        satuanBaku: "liter",
-        kodePihps: "PIHPS_MG_KEMASAN",
-        kodeHargaAcuan: "HET_MINYAKITA",
-        isKomoditasTeregulasiDefault: true,
-      },
-      {
-        id: u("2000", 3),
-        kode: "GULA_PASIR",
-        namaBaku: "Gula Pasir Konsumsi",
-        kategori: "Minyak & Gula",
-        satuanBaku: "kg",
-        kodePihps: "PIHPS_GULA_LOKAL",
-        kodeHargaAcuan: "HAP_GULA",
-        isKomoditasTeregulasiDefault: false,
-      },
-      {
-        id: u("2000", 4),
-        kode: "TELUR_AYAM",
-        namaBaku: "Telur Ayam Ras Segar",
-        kategori: "Telur & Segar",
-        satuanBaku: "kg",
-        kodePihps: "PIHPS_TELUR_RAS",
-        kodeHargaAcuan: "HAP_TELUR",
-        isKomoditasTeregulasiDefault: false,
-      },
-      {
-        id: u("2000", 5),
-        kode: "TEPUNG_TERIGU",
-        namaBaku: "Tepung Terigu Kemasan",
-        kategori: "Sembako",
-        satuanBaku: "kg",
-        kodePihps: "PIHPS_TERIGU",
-        kodeHargaAcuan: null,
-        isKomoditasTeregulasiDefault: false,
-      },
-      {
-        id: u("2000", 6),
-        kode: "BAWANG_MERAH",
-        namaBaku: "Bawang Merah Ukuran Sedang",
-        kategori: "Bumbu Desa",
-        satuanBaku: "kg",
-        kodePihps: "PIHPS_BWMERAH",
-        kodeHargaAcuan: "HAP_BWMERAH",
-        isKomoditasTeregulasiDefault: false,
-      },
-      {
-        id: u("2000", 7),
-        kode: "BAWANG_PUTIH",
-        namaBaku: "Bawang Putih Ukuran Sedang",
-        kategori: "Bumbu Desa",
-        satuanBaku: "kg",
-        kodePihps: "PIHPS_BWPUTIH",
-        kodeHargaAcuan: null,
-        isKomoditasTeregulasiDefault: false,
-      },
-      {
-        id: u("2000", 8),
-        kode: "CABAI_RAWIT",
-        namaBaku: "Cabai Rawit Merah",
-        kategori: "Bumbu Desa",
-        satuanBaku: "kg",
-        kodePihps: "PIHPS_CABAI_RAWIT",
-        kodeHargaAcuan: "HAP_CABAI_RAWIT",
-        isKomoditasTeregulasiDefault: false,
-      },
-      {
-        id: u("2000", 9),
-        kode: "PUPUK_UREA",
-        namaBaku: "Pupuk Urea Bersubsidi",
-        kategori: "Subsidi",
-        satuanBaku: "kg",
-        kodePihps: null,
-        kodeHargaAcuan: "HET_PUPUK_UREA",
-        isKomoditasTeregulasiDefault: true,
-      },
-      {
-        id: u("2000", 10),
-        kode: "LPG_3KG",
-        namaBaku: "LPG Tabung 3 Kg Bersubsidi",
-        kategori: "Subsidi",
-        satuanBaku: "tabung",
-        kodePihps: null,
-        kodeHargaAcuan: "HET_LPG_3KG",
-        isKomoditasTeregulasiDefault: true,
-      },
-    ];
-
-    await db.insert(schema.komoditasReferensi).values(komoditasList).onConflictDoNothing();
+    // 3. 26 Komoditas Referensi (UUID 1..10 dipertahankan; kode_pihps diselaraskan kontrak BI PIHPS)
+    await db
+      .insert(schema.komoditasReferensi)
+      .values([...ALL_KOMODITAS_SEED])
+      .onConflictDoUpdate({
+        target: schema.komoditasReferensi.id,
+        set: {
+          namaBaku: sql`excluded.nama_baku`,
+          kategori: sql`excluded.kategori`,
+          satuanBaku: sql`excluded.satuan_baku`,
+          kodePihps: sql`excluded.kode_pihps`,
+          kodeHargaAcuan: sql`excluded.kode_harga_acuan`,
+          isKomoditasTeregulasiDefault: sql`excluded.is_komoditas_teregulasi_default`,
+        },
+      });
 
     // 4. Akun Demo (HANYA non-production!) + admin system account
     const adminId = u("3000", 1);
@@ -462,7 +370,7 @@ export async function runSeed(url?: string): Promise<void> {
           {
             id: u("4200", 1),
             kopdesId: u("1000", 1),
-            kode: "PM-001",
+            kode: "PM-SKM-2601-BLG",
             nama: "Perum BULOG Cabang Bandung",
             kontak: "022-5201900",
             alamat: "Jl. Soekarno Hatta No. 711, Bandung",
@@ -471,7 +379,7 @@ export async function runSeed(url?: string): Promise<void> {
           {
             id: u("4200", 2),
             kopdesId: u("1000", 1),
-            kode: "PM-002",
+            kode: "PM-SKM-2602-IDF",
             nama: "PT Indofood Sukses Makmur",
             kontak: "022-6014420",
             alamat: "Kawasan Industri Cimareme, Bandung Barat",
@@ -480,7 +388,7 @@ export async function runSeed(url?: string): Promise<void> {
           {
             id: u("4200", 3),
             kopdesId: u("1000", 1),
-            kode: "PM-004",
+            kode: "PM-SKM-2603-KTM",
             nama: "Kelompok Tani Makmur Desa",
             kontak: "081322009911",
             alamat: "Desa Sukamaju RW 04, Majalaya",
@@ -840,7 +748,9 @@ export async function runSeed(url?: string): Promise<void> {
       console.log("[db:seed] NODE_ENV=production: akun demo dilewati.");
     }
 
-    console.log("[db:seed] Selesai (10 wilayah, 10 Kopdes, 10 komoditas referensi).");
+    console.log(
+      `[db:seed] Selesai (${ALL_WILAYAH_SEED.length} wilayah, ${kopdesList.length} Kopdes, ${ALL_KOMODITAS_SEED.length} komoditas referensi).`,
+    );
   } finally {
     await client.end();
   }

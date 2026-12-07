@@ -1,0 +1,237 @@
+{
+  "version": "2026-12-07",
+  "source": "docs/API_PIHIPS_CONTRACT.md §3.2",
+  "commodities": [
+    {
+      "bi_cat": "cat_1",
+      "bi_name": "Beras Kualitas Bawah I",
+      "kode": "BERAS_BAWAH_1",
+      "kode_pihps": "PIHPS_BERAS_BAWAH_1",
+      "kategori": "Beras & Pangan",
+      "unit_raw": "kg",
+      "unit_baku": "kg",
+      "is_oil": false,
+      "seed_uuid_num": 11
+    },
+    {
+      "bi_cat": "cat_1",
+      "bi_name": "Beras Kualitas Bawah II",
+      "kode": "BERAS_BAWAH_2",
+      "kode_pihps": "PIHPS_BERAS_BAWAH_2",
+      "kategori": "Beras & Pangan",
+      "unit_raw": "kg",
+      "unit_baku": "kg",
+      "is_oil": false,
+      "seed_uuid_num": 12
+    },
+    {
+      "bi_cat": "cat_1",
+      "bi_name": "Beras Kualitas Medium I",
+      "kode": "BERAS_MEDIUM_1",
+      "kode_pihps": "PIHPS_BERAS_MED_1",
+      "kategori": "Beras & Pangan",
+      "unit_raw": "kg",
+      "unit_baku": "kg",
+      "is_oil": false,
+      "seed_uuid_num": 13
+    },
+    {
+      "bi_cat": "cat_1",
+      "bi_name": "Beras Kualitas Medium II",
+      "kode": "BERAS_MEDIUM_2",
+      "kode_pihps": "PIHPS_BERAS_MED_2",
+      "kategori": "Beras & Pangan",
+      "unit_raw": "kg",
+      "unit_baku": "kg",
+      "is_oil": false,
+      "seed_uuid_num": 14
+    },
+    {
+      "bi_cat": "cat_1",
+      "bi_name": "Beras Kualitas Super I",
+      "kode": "BERAS_SUPER_1",
+      "kode_pihps": "PIHPS_BERAS_SUPER_1",
+      "kategori": "Beras & Pangan",
+      "unit_raw": "kg",
+      "unit_baku": "kg",
+      "is_oil": false,
+      "seed_uuid_num": 15
+    },
+    {
+      "bi_cat": "cat_1",
+      "bi_name": "Beras Kualitas Super II",
+      "kode": "BERAS_SUPER_2",
+      "kode_pihps": "PIHPS_BERAS_SUPER_2",
+      "kategori": "Beras & Pangan",
+      "unit_raw": "kg",
+      "unit_baku": "kg",
+      "is_oil": false,
+      "seed_uuid_num": 16
+    },
+    {
+      "bi_cat": "cat_2",
+      "bi_name": "Daging Ayam Ras Segar",
+      "kode": "DAGING_AYAM_RAS",
+      "kode_pihps": "PIHPS_AYAM_RAS",
+      "kategori": "Daging & Protein",
+      "unit_raw": "kg",
+      "unit_baku": "kg",
+      "is_oil": false,
+      "seed_uuid_num": 17
+    },
+    {
+      "bi_cat": "cat_3",
+      "bi_name": "Daging Sapi Kualitas 1",
+      "kode": "DAGING_SAPI_1",
+      "kode_pihps": "PIHPS_SAPI_1",
+      "kategori": "Daging & Protein",
+      "unit_raw": "kg",
+      "unit_baku": "kg",
+      "is_oil": false,
+      "seed_uuid_num": 18
+    },
+    {
+      "bi_cat": "cat_3",
+      "bi_name": "Daging Sapi Kualitas 2",
+      "kode": "DAGING_SAPI_2",
+      "kode_pihps": "PIHPS_SAPI_2",
+      "kategori": "Daging & Protein",
+      "unit_raw": "kg",
+      "unit_baku": "kg",
+      "is_oil": false,
+      "seed_uuid_num": 19
+    },
+    {
+      "bi_cat": "cat_4",
+      "bi_name": "Telur Ayam Ras Segar",
+      "kode": "TELUR_AYAM",
+      "kode_pihps": "PIHPS_TELUR_RAS",
+      "kategori": "Telur & Segar",
+      "unit_raw": "kg",
+      "unit_baku": "kg",
+      "is_oil": false,
+      "seed_uuid_num": 4
+    },
+    {
+      "bi_cat": "cat_5",
+      "bi_name": "Bawang Merah Ukuran Sedang",
+      "kode": "BAWANG_MERAH",
+      "kode_pihps": "PIHPS_BWMERAH",
+      "kategori": "Bumbu Desa",
+      "unit_raw": "kg",
+      "unit_baku": "kg",
+      "is_oil": false,
+      "seed_uuid_num": 6
+    },
+    {
+      "bi_cat": "cat_6",
+      "bi_name": "Bawang Putih Ukuran Sedang",
+      "kode": "BAWANG_PUTIH",
+      "kode_pihps": "PIHPS_BWPUTIH",
+      "kategori": "Bumbu Desa",
+      "unit_raw": "kg",
+      "unit_baku": "kg",
+      "is_oil": false,
+      "seed_uuid_num": 7
+    },
+    {
+      "bi_cat": "cat_7",
+      "bi_name": "Cabai Merah Besar",
+      "kode": "CABAI_MERAH_BESAR",
+      "kode_pihps": "PIHPS_CABAI_MERAH_BESAR",
+      "kategori": "Bumbu Desa",
+      "unit_raw": "kg",
+      "unit_baku": "kg",
+      "is_oil": false,
+      "seed_uuid_num": 20
+    },
+    {
+      "bi_cat": "cat_7",
+      "bi_name": "Cabai Merah Keriting",
+      "kode": "CABAI_MERAH_KERITING",
+      "kode_pihps": "PIHPS_CABAI_MERAH_KERITING",
+      "kategori": "Bumbu Desa",
+      "unit_raw": "kg",
+      "unit_baku": "kg",
+      "is_oil": false,
+      "seed_uuid_num": 21
+    },
+    {
+      "bi_cat": "cat_8",
+      "bi_name": "Cabai Rawit Hijau",
+      "kode": "CABAI_RAWIT_HIJAU",
+      "kode_pihps": "PIHPS_CABAI_RAWIT_HIJAU",
+      "kategori": "Bumbu Desa",
+      "unit_raw": "kg",
+      "unit_baku": "kg",
+      "is_oil": false,
+      "seed_uuid_num": 22
+    },
+    {
+      "bi_cat": "cat_8",
+      "bi_name": "Cabai Rawit Merah",
+      "kode": "CABAI_RAWIT",
+      "kode_pihps": "PIHPS_CABAI_RAWIT",
+      "kategori": "Bumbu Desa",
+      "unit_raw": "kg",
+      "unit_baku": "kg",
+      "is_oil": false,
+      "seed_uuid_num": 8
+    },
+    {
+      "bi_cat": "cat_9",
+      "bi_name": "Minyak Goreng Curah",
+      "kode": "MINYAK_CURAH",
+      "kode_pihps": "PIHPS_MG_CURAH",
+      "kategori": "Minyak & Gula",
+      "unit_raw": "kg",
+      "unit_baku": "liter",
+      "is_oil": true,
+      "seed_uuid_num": 23
+    },
+    {
+      "bi_cat": "cat_9",
+      "bi_name": "Minyak Goreng Kemasan Bermerk 1",
+      "kode": "MINYAK_KEMASAN_1",
+      "kode_pihps": "PIHPS_MG_KEMASAN_1",
+      "kategori": "Minyak & Gula",
+      "unit_raw": "kg",
+      "unit_baku": "liter",
+      "is_oil": true,
+      "seed_uuid_num": 24
+    },
+    {
+      "bi_cat": "cat_9",
+      "bi_name": "Minyak Goreng Kemasan Bermerk 2",
+      "kode": "MINYAK_KEMASAN_2",
+      "kode_pihps": "PIHPS_MG_KEMASAN_2",
+      "kategori": "Minyak & Gula",
+      "unit_raw": "kg",
+      "unit_baku": "liter",
+      "is_oil": true,
+      "seed_uuid_num": 25
+    },
+    {
+      "bi_cat": "cat_10",
+      "bi_name": "Gula Pasir Kualitas Premium",
+      "kode": "GULA_PASIR_PREMIUM",
+      "kode_pihps": "PIHPS_GULA_PREMIUM",
+      "kategori": "Minyak & Gula",
+      "unit_raw": "kg",
+      "unit_baku": "kg",
+      "is_oil": false,
+      "seed_uuid_num": 26
+    },
+    {
+      "bi_cat": "cat_10",
+      "bi_name": "Gula Pasir Lokal",
+      "kode": "GULA_PASIR",
+      "kode_pihps": "PIHPS_GULA_LOKAL",
+      "kategori": "Minyak & Gula",
+      "unit_raw": "kg",
+      "unit_baku": "kg",
+      "is_oil": false,
+      "seed_uuid_num": 3
+    }
+  ]
+}

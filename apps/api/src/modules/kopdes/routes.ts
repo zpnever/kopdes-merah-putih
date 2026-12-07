@@ -1,4 +1,5 @@
 import { getInternalRwDb, schema } from "@kopdes/db/internal";
+import { ALLOWED_IMAGE_MIMES } from "@kopdes/shared/constants";
 import { ENTITY_STATUSES, ZONA_WAKTU_VALUES } from "@kopdes/shared/enums";
 import { generateUuidV7 } from "@kopdes/shared/format";
 import { paginationQuerySchema, uuidSchema } from "@kopdes/shared/schemas";
@@ -13,6 +14,13 @@ import {
   buildKopdesScopeCondition,
   requireAuth,
 } from "../../middleware/auth.ts";
+import {
+  createSignedDownloadToken,
+  deleteUploadedFileSafe,
+  isUploadedFileLike,
+  readMultipartFormData,
+  saveUploadedFile,
+} from "../../storage/uploads.ts";
 import { writeAuditTrail, writeStandaloneAudit } from "../audit/service.ts";
 
 const listQuerySchema = paginationQuerySchema.extend({
@@ -69,7 +77,17 @@ const adminPatchKopdesSchema = z.object({
 
 const pengurusAllowedPatchKeys = new Set(["alamat", "telepon", "qris_nmid"]);
 
-function toKopdesDto(row: typeof schema.kopdes.$inferSelect) {
+function toKopdesDto(row: typeof schema.kopdes.$inferSelect, viewerUserId?: string) {
+  const signed =
+    row.qrisImagePath && viewerUserId
+      ? createSignedDownloadToken({
+          storagePath: row.qrisImagePath,
+          userId: viewerUserId,
+          disposition: "inline",
+          filename: `qris-${row.kode.toLowerCase()}.${row.qrisImagePath.split(".").pop() ?? "png"}`,
+        })
+      : null;
+
   return {
     id: row.id,
     kode: row.kode,
@@ -84,6 +102,13 @@ function toKopdesDto(row: typeof schema.kopdes.$inferSelect) {
     provinsi_nama: row.provinsiNama,
     zona_waktu: row.zonaWaktu,
     qris_image_path: row.qrisImagePath,
+    qris_has_image: Boolean(row.qrisImagePath),
+    ...(viewerUserId
+      ? {
+          qris_signed_url: signed?.url ?? null,
+          qris_signed_url_expires_at: signed?.expires_at ?? null,
+        }
+      : {}),
     qris_nmid: row.qrisNmid,
     telepon: row.telepon,
     status: row.status,
@@ -216,7 +241,7 @@ export const kopdesRoutes = new Elysia({ prefix: "/kopdes", detail: { tags: ["Ko
       .offset(offset);
 
     return ok(
-      rows.map(toKopdesDto),
+      rows.map((r) => toKopdesDto(r)),
       requestId,
       buildPaginationMeta(params.page, params.limit, Number(totalRow?.total ?? 0)),
     );
@@ -236,7 +261,7 @@ export const kopdesRoutes = new Elysia({ prefix: "/kopdes", detail: { tags: ["Ko
     }
 
     await assertKopdesScope(user, row, meta, "KOPDES", row.id);
-    return ok(toKopdesDto(row), requestId);
+    return ok(toKopdesDto(row, user.id), requestId);
   })
   .post("/", async ({ request, body, set }) => {
     const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
@@ -368,7 +393,7 @@ export const kopdesRoutes = new Elysia({ prefix: "/kopdes", detail: { tags: ["Ko
 
     const input = parseZod(adminPatchKopdesSchema, body);
     if (Object.keys(input).length === 0) {
-      return ok(toKopdesDto(existing), requestId);
+      return ok(toKopdesDto(existing, user.id), requestId);
     }
 
     let provNama = existing.provinsiNama;
@@ -427,7 +452,7 @@ export const kopdesRoutes = new Elysia({ prefix: "/kopdes", detail: { tags: ["Ko
         return row;
       });
 
-      return ok(toKopdesDto(updated), requestId);
+      return ok(toKopdesDto(updated, user.id), requestId);
     } catch (err) {
       const dup = isPgUniqueViolation(err);
       if (dup.isDuplicate) {
@@ -437,4 +462,121 @@ export const kopdesRoutes = new Elysia({ prefix: "/kopdes", detail: { tags: ["Ko
       }
       throw err;
     }
-  });
+  })
+  .post(
+    "/:id/qris",
+    async ({ request, params }) => {
+      const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
+      const meta = extractRequestMeta(request, requestId);
+      const user = await requireAuth(request);
+      await assertRole(user, ["ADMINISTRATOR", "PENGURUS"], meta, "KOPDES", params.id);
+
+      const id = parseZod(uuidSchema, params.id);
+      const db = getInternalRwDb();
+      const [existing] = await db
+        .select()
+        .from(schema.kopdes)
+        .where(eq(schema.kopdes.id, id))
+        .limit(1);
+
+      if (!existing) {
+        throw new AppError(404, "NOT_FOUND", "Kopdes tidak ditemukan.");
+      }
+
+      await assertKopdesScope(user, existing, meta, "KOPDES", existing.id);
+
+      const formData = await readMultipartFormData(request);
+      const fileEntry = formData.get("file");
+      if (!isUploadedFileLike(fileEntry)) {
+        throw new AppError(
+          422,
+          "VALIDATION_ERROR",
+          "Berkas gambar QRIS (field 'file') wajib diunggah.",
+          {
+            details: [{ field: "file", issue: "Berkas gambar wajib dipilih" }],
+          },
+        );
+      }
+
+      const rawNmid = formData.get("qris_nmid");
+      let nextNmid = existing.qrisNmid;
+      if (typeof rawNmid === "string") {
+        const trimmedNmid = rawNmid.trim();
+        if (trimmedNmid.length > 64) {
+          throw new AppError(422, "VALIDATION_ERROR", "NMID QRIS maksimal 64 karakter.", {
+            details: [{ field: "qris_nmid", issue: "Maksimal 64 karakter" }],
+          });
+        }
+        nextNmid = trimmedNmid.length > 0 ? trimmedNmid : null;
+      }
+
+      // Simpan ke bucket "qris" (TERPISAH dari public-assets — hanya POS & Pengurus via signed URL!)
+      const saved = await saveUploadedFile(fileEntry, {
+        kopdesId: existing.id,
+        bucket: "qris",
+        allowedMimes: ALLOWED_IMAGE_MIMES,
+      });
+
+      const oldPath = existing.qrisImagePath;
+      try {
+        const updated = await db.transaction(async (tx) => {
+          const [row] = await tx
+            .update(schema.kopdes)
+            .set({
+              qrisImagePath: saved.storagePath,
+              qrisNmid: nextNmid,
+              updatedAt: new Date(),
+            })
+            .where(eq(schema.kopdes.id, existing.id))
+            .returning();
+
+          if (!row) {
+            throw new AppError(500, "INTERNAL_ERROR", "Gagal memperbarui gambar QRIS Kopdes.");
+          }
+
+          await writeAuditTrail(tx, {
+            penggunaId: user.id,
+            peran: user.role,
+            kopdesId: row.id,
+            aksi: "UPDATE",
+            objekTipe: "KOPDES",
+            objekId: row.id,
+            nilaiSebelum: {
+              qris_image_path: existing.qrisImagePath,
+              qris_nmid: existing.qrisNmid,
+            },
+            nilaiSesudah: {
+              qris_image_path: row.qrisImagePath,
+              qris_nmid: row.qrisNmid,
+              qris_mime_type: saved.mimeType,
+              qris_size_bytes: saved.sizeBytes,
+              qris_sha256: saved.sha256Checksum,
+            },
+            requestId: meta.requestId,
+            ipAddress: meta.ipAddress,
+            userAgent: meta.userAgent,
+          });
+
+          return row;
+        });
+
+        if (oldPath && oldPath !== saved.storagePath) {
+          await deleteUploadedFileSafe(oldPath);
+        }
+
+        return ok(
+          {
+            ...toKopdesDto(updated, user.id),
+            qris_mime_type: saved.mimeType,
+            qris_size_bytes: saved.sizeBytes,
+            qris_sha256: saved.sha256Checksum,
+          },
+          requestId,
+        );
+      } catch (err) {
+        await deleteUploadedFileSafe(saved.storagePath);
+        throw err;
+      }
+    },
+    { parse: "none" },
+  );
