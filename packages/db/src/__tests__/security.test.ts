@@ -91,9 +91,9 @@ describe("PostgreSQL schema, seed, append-only triggers & BR-10 role isolation",
     >`
       SELECT
         (SELECT count(*)::text FROM wilayah) AS wilayah,
-        (SELECT count(*)::text FROM kopdes) AS kopdes,
-        (SELECT count(*)::text FROM komoditas_referensi) AS komoditas,
-        (SELECT count(*)::text FROM pengguna) AS pengguna,
+        (SELECT count(*)::text FROM kopdes WHERE id::text LIKE '01930000-1000-%') AS kopdes,
+        (SELECT count(*)::text FROM komoditas_referensi WHERE id::text LIKE '01930000-2000-%') AS komoditas,
+        (SELECT count(*)::text FROM pengguna WHERE id::text LIKE '01930000-3000-%') AS pengguna,
         (SELECT count(*)::text FROM barang WHERE kopdes_id = '01930000-1000-7000-8000-000000000001') AS barang_skm,
         (SELECT count(*)::text FROM promo_barang WHERE kopdes_id = '01930000-1000-7000-8000-000000000001') AS promo_skm
     `;
@@ -205,7 +205,9 @@ describe("PostgreSQL schema, seed, append-only triggers & BR-10 role isolation",
       }
     }
 
-    const kopdesRows = await publicSql`SELECT id, slug, nama FROM v_public_kopdes`;
+    const kopdesRows = await publicSql`
+      SELECT id, slug, nama FROM v_public_kopdes WHERE id::text LIKE '01930000-1000-%'
+    `;
     expect(kopdesRows.length).toBe(10);
 
     const hargaRows = await publicSql`

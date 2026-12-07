@@ -10,9 +10,18 @@
     "build": "tsc --noEmit"
   },
   "dependencies": {
+    "@elysiajs/cors": "^1.2.0",
+    "@elysiajs/swagger": "^1.2.2",
     "@kopdes/db": "workspace:*",
     "@kopdes/shared": "workspace:*",
+    "drizzle-orm": "^0.39.3",
     "elysia": "^1.2.25",
-    "ioredis": "^5.6.1"
+    "ioredis": "^5.6.1",
+    "jose": "^6.0.10",
+    "pino": "^9.6.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "postgres": "^3.4.5"
   }
 }

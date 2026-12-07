@@ -1,5 +1,3 @@
-// Token desain Merah Putih — rujukan docs/UI_SCREENS.md §1 & Mockup Figma POS.
-
 export const COLORS = {
   brandPrimary: "#C81E1E",
   brandPrimaryHover: "#991B1B",
@@ -21,3 +19,21 @@ export const COLORS = {
 
 export const TOUCH_TARGET_MIN_DP = 44;
 export const TOUCH_CTA_MIN_DP = 56;
+
+export const ROLE_LABELS = {
+  KASIR: "Kasir",
+  PENGURUS: "Pengurus Koperasi",
+  PEMERINTAH: "Pemerintah / Dinas",
+  ADMINISTRATOR: "Administrator Sistem",
+} as const;
+
+export const SCOPE_LEVEL_LABELS = {
+  NASIONAL: "Nasional",
+  PROVINSI: "Provinsi",
+  KAB_KOTA: "Kabupaten / Kota",
+} as const;
+
+export const STATUS_LABELS = {
+  AKTIF: "Aktif",
+  NONAKTIF: "Nonaktif",
+} as const;

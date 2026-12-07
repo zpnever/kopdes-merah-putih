@@ -1,6 +1,68 @@
-import { createInternalClient } from "@kopdes/api-client/internal";
+import { ApiClientError, createInternalClient } from "@kopdes/api-client/internal";
+import type { SuccessEnvelope } from "@kopdes/shared/schemas";
 
-export const internalApi = createInternalClient({
-  baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3001",
+// Pakai same-origin relative path agar cookie HttpOnly diteruskan lewat Next.js rewrites
+const rawClient = createInternalClient({
+  baseUrl: "",
   credentials: "include",
 });
+
+let refreshPromise: Promise<boolean> | null = null;
+
+async function trySilentRefresh(): Promise<boolean> {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      try {
+        const res = await rawClient.request("/auth/refresh", {
+          method: "POST",
+          body: JSON.stringify({}),
+        });
+        return res.success;
+      } catch {
+        return false;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+  }
+  return refreshPromise;
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: {
+    method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+    body?: unknown;
+    skipAuthRefresh?: boolean;
+  } = {},
+): Promise<SuccessEnvelope<T>> {
+  const init: RequestInit = {
+    method: options.method ?? "GET",
+    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+  };
+
+  try {
+    const res = await rawClient.request<T>(path, init);
+    if (!res.success) {
+      throw new ApiClientError(500, res);
+    }
+    return res;
+  } catch (err) {
+    if (
+      err instanceof ApiClientError &&
+      err.status === 401 &&
+      !options.skipAuthRefresh &&
+      !path.startsWith("/auth/login") &&
+      !path.startsWith("/auth/refresh")
+    ) {
+      const refreshed = await trySilentRefresh();
+      if (refreshed) {
+        const retry = await rawClient.request<T>(path, init);
+        if (retry.success) return retry;
+      }
+    }
+    throw err;
+  }
+}
+
+export { ApiClientError };

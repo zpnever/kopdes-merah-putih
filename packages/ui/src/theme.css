@@ -1,0 +1,19 @@
+/* Token desain global Kopdes Merah Putih — docs/UI_SCREENS.md §1 */
+:root {
+  --brand-primary: #c81e1e;
+  --brand-primary-hover: #991b1b;
+  --brand-soft: #fef2f2;
+  --surface-bg: #f8fafc;
+  --surface-card: #ffffff;
+  --border-default: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --status-success: #16a34a;
+  --status-success-bg: #dcfce7;
+  --status-warning: #d97706;
+  --status-warning-bg: #fef3c7;
+  --status-danger: #dc2626;
+  --status-danger-bg: #fee2e2;
+  --status-info: #1d4ed8;
+  --status-info-bg: #dbeafe;
+}

@@ -1,23 +1,26 @@
-import { COLORS } from "@kopdes/ui/tokens";
+"use client";
 
-export default function AdminHomePlaceholder() {
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { useAuth } from "../lib/auth-context.tsx";
+import { getHomePathForRole } from "../lib/types.ts";
+
+export default function AdminRootRedirect() {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (loading) return;
+    if (!user) {
+      router.replace("/login");
+    } else {
+      router.replace(getHomePathForRole(user.peran));
+    }
+  }, [loading, user, router]);
+
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        backgroundColor: COLORS.surfaceBg,
-        color: COLORS.textPrimary,
-        fontFamily: "system-ui, sans-serif",
-        padding: "2rem",
-      }}
-    >
-      <h1 style={{ color: COLORS.brandPrimary, marginBottom: "0.5rem" }}>
-        Panel Internal — Kopdes Merah Putih
-      </h1>
-      <p style={{ color: COLORS.textSecondary }}>
-        Scaffold Phase 0 (apps/web-admin, terpisah dari web-public). Shell autentikasi & RBAC akan
-        dibangun pada Phase 1.
-      </p>
-    </main>
+    <div className="flex min-h-dvh items-center justify-center bg-canvas text-sm text-muted">
+      Mengarahkan ke portal…
+    </div>
   );
 }
