@@ -2,20 +2,29 @@
 @import "@kopdes/ui/theme.css";
 
 @theme inline {
+  --color-void: var(--bg-void);
+  --color-canvas: var(--surface-bg);
+  --color-card: var(--surface-card);
+  --color-elevated: var(--surface-elevated);
+  --color-line: var(--border-solid);
   --color-brand: var(--brand-primary);
   --color-brand-hover: var(--brand-primary-hover);
   --color-brand-soft: var(--brand-soft);
-  --color-canvas: var(--surface-bg);
-  --color-card: var(--surface-card);
-  --color-line: var(--border-default);
   --color-ink: var(--text-primary);
   --color-muted: var(--text-secondary);
+  --color-subtle: var(--text-subtle);
+  --font-display: var(--font-barlow-condensed), "Barlow Condensed", Impact, sans-serif;
   --font-sans: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", system-ui, -apple-system,
     sans-serif;
 }
 
 * {
   box-sizing: border-box;
+}
+
+html {
+  background-color: var(--surface-bg);
+  color-scheme: dark;
 }
 
 body {
@@ -26,37 +35,41 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+.font-display {
+  font-family: var(--font-display);
+}
+
 /* Cegah scroll halaman di belakang modal <dialog> terbuka */
 body:has(dialog[open]) {
   overflow: hidden;
 }
 
-/* Native <dialog> backdrop & animasi ringan */
+/* Native <dialog> — dark sharp editorial */
 dialog.kopdes-dialog {
   margin: auto;
   padding: 0;
-  border: 1px solid var(--border-default);
-  border-radius: 1rem;
-  background: var(--surface-card);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+  background: #131b23;
   color: var(--text-primary);
-  max-width: min(36rem, calc(100vw - 2rem));
+  max-width: min(38rem, calc(100vw - 2rem));
   width: 100%;
   max-height: calc(100dvh - 2rem);
   overflow: hidden;
-  box-shadow: 0 24px 48px -12px rgb(15 23 42 / 0.25);
+  box-shadow: 0 32px 64px -16px rgba(0, 0, 0, 0.72);
 }
 
 dialog.kopdes-dialog::backdrop {
-  background-color: rgb(15 23 42 / 0.5);
-  backdrop-filter: blur(2px);
+  background-color: rgba(6, 10, 14, 0.78);
+  backdrop-filter: blur(4px);
 }
 
-/* Validasi input setelah interaksi pengguna (:user-invalid) — Modern Web Guidance */
+/* Input dark editorial + validasi :user-invalid pasca-interaksi (Modern Web Guidance) */
 .kopdes-input {
   width: 100%;
-  border-radius: 0.625rem;
-  border: 1px solid var(--border-default);
-  background-color: #ffffff;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background-color: #0c1218;
   color: var(--text-primary);
   padding: 0.625rem 0.875rem;
   font-size: 0.875rem;
@@ -64,25 +77,108 @@ dialog.kopdes-dialog::backdrop {
   transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
+.kopdes-input::placeholder {
+  color: var(--text-subtle);
+}
+
+.kopdes-input option {
+  background-color: #141c24;
+  color: var(--text-primary);
+}
+
+.kopdes-input:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
 .kopdes-input:focus-visible {
   outline: none;
   border-color: var(--brand-primary);
-  box-shadow: 0 0 0 3px rgb(200 30 30 / 0.14);
+  background-color: #0e151c;
+  box-shadow: 0 0 0 2px rgba(220, 47, 36, 0.24);
 }
 
 .kopdes-input:disabled {
-  background-color: #f1f5f9;
+  background-color: #111820;
   color: #64748b;
+  border-color: rgba(255, 255, 255, 0.06);
   cursor: not-allowed;
 }
 
 .kopdes-input:is(:user-invalid, [aria-invalid="true"]) {
   border-color: var(--status-danger);
-  background-color: #fff5f5;
+  background-color: rgba(239, 68, 68, 0.08);
 }
 
 .kopdes-input:is(:user-invalid, [aria-invalid="true"]):focus-visible {
-  box-shadow: 0 0 0 3px rgb(220 38 38 / 0.16);
+  box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.24);
+}
+
+.kopdes-input:-webkit-autofill,
+.kopdes-input:-webkit-autofill:hover,
+.kopdes-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text-primary);
+  -webkit-box-shadow: 0 0 0 1000px #0c1218 inset;
+  caret-color: var(--text-primary);
+  transition: background-color 9999s ease-out;
+}
+
+/* Tombol editorial terstandar */
+.kopdes-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 2px;
+  background-color: var(--brand-primary);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.625rem 1.125rem;
+  transition: background-color 150ms ease, transform 120ms ease;
+  cursor: pointer;
+}
+
+.kopdes-btn-primary:hover:not(:disabled) {
+  background-color: var(--brand-primary-hover);
+}
+
+.kopdes-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.kopdes-btn-primary:focus-visible,
+.kopdes-btn-ghost:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+.kopdes-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background-color: transparent;
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.425rem 0.75rem;
+  transition: background-color 150ms ease, border-color 150ms ease;
+  cursor: pointer;
+}
+
+.kopdes-btn-ghost:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.kopdes-btn-ghost:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 /* Tabel responsif berbasis @container & sticky header */
@@ -90,8 +186,8 @@ dialog.kopdes-dialog::backdrop {
   overflow: auto;
   max-inline-size: 100%;
   container-type: inline-size;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border-default);
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
   background: var(--surface-card);
 }
 
@@ -112,24 +208,24 @@ dialog.kopdes-dialog::backdrop {
   position: sticky;
   inset-block-start: 0;
   z-index: 2;
-  background-color: #f8fafc;
+  background-color: #10171e;
 }
 
 .kopdes-table thead th {
-  padding: 0.75rem 1rem;
-  font-size: 0.75rem;
-  font-weight: 600;
+  padding: 0.825rem 1.125rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.12em;
   color: var(--text-secondary);
-  border-bottom: 1px solid var(--border-default);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   white-space: nowrap;
 }
 
 .kopdes-table tbody th,
 .kopdes-table tbody td {
-  padding: 0.875rem 1rem;
-  border-bottom: 1px solid #f1f5f9;
+  padding: 0.9rem 1.125rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   vertical-align: middle;
 }
 
@@ -141,12 +237,15 @@ dialog.kopdes-dialog::backdrop {
 .kopdes-table tbody th {
   font-weight: 600;
   color: var(--text-primary);
-  background: var(--surface-card);
+  background: transparent;
 }
 
-.kopdes-table tbody tr:hover th,
-.kopdes-table tbody tr:hover td {
-  background-color: #f8fafc;
+.kopdes-table tbody tr {
+  transition: background-color 120ms ease;
+}
+
+.kopdes-table tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.03);
 }
 
 @container (width < 640px) {
@@ -164,14 +263,14 @@ dialog.kopdes-dialog::backdrop {
   }
 
   .kopdes-table tbody tr {
-    border-bottom: 1px solid var(--border-default);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     padding: 0.5rem 0;
   }
 
   .kopdes-table tbody th {
-    padding: 0.5rem 1rem;
-    background: #f8fafc;
-    border-bottom: 1px solid #f1f5f9;
+    padding: 0.6rem 1rem;
+    background: #10171e;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
 
   .kopdes-table tbody td {
@@ -186,8 +285,10 @@ dialog.kopdes-dialog::backdrop {
 
   .kopdes-table tbody td::before {
     content: attr(data-label);
-    font-size: 0.75rem;
-    font-weight: 600;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--text-secondary);
     text-align: left;
     flex-shrink: 0;

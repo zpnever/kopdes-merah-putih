@@ -46,6 +46,8 @@ const EMPTY_FORM: UserFormState = {
   password: "",
 };
 
+const LABEL_CLS = "mb-1.5 block text-[11px] font-bold tracking-[0.12em] text-white/80 uppercase";
+
 export default function AdminUsersPage() {
   const { user: currentUser } = useAuth();
   const [rows, setRows] = useState<UserDto[]>([]);
@@ -243,7 +245,7 @@ export default function AdminUsersPage() {
       setTempPwInfo({
         username: res.data.username,
         password: res.data.temporary_password,
-        title: "Kata Sandi Berhasil Direset",
+        title: "Kata Sandi Direset",
       });
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : "Gagal mereset kata sandi.");
@@ -270,26 +272,23 @@ export default function AdminUsersPage() {
 
   return (
     <AppShell
+      eyebrow="03 · UC-29 · TBD-03 · Kontrol Akses"
       title="Manajemen Pengguna"
-      subtitle="Kelola akun Pengurus, Pemerintah / Dinas (dengan cakupan wilayah), Administrator, dan reset sandi (UC-29, TBD-03)."
+      subtitle="Kelola akun Pengurus, Pemerintah / Dinas (dengan cakupan wilayah), Administrator, dan reset sandi instan."
       actions={
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
+        <button type="button" onClick={openCreate} className="kopdes-btn-primary">
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           Tambah Akun
         </button>
       }
     >
-      <div className="mb-4 grid gap-3 rounded-2xl border border-line bg-card p-4 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="mb-5 grid gap-3 rounded-[2px] border border-white/10 bg-card p-4 sm:grid-cols-3 lg:grid-cols-4">
         <div className="relative sm:col-span-2">
           <label htmlFor="search-user" className="sr-only">
             Cari pengguna
           </label>
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle"
             aria-hidden="true"
           />
           <input
@@ -341,16 +340,16 @@ export default function AdminUsersPage() {
       {errorMsg ? (
         <div
           role="alert"
-          className="mb-4 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="mb-4 flex items-center justify-between rounded-[2px] border border-[#F87171]/35 bg-[#EF4444]/12 px-4 py-3 text-xs text-[#FECACA]"
         >
           <span className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <AlertCircle className="h-4 w-4 shrink-0 text-[#F87171]" aria-hidden="true" />
             {errorMsg}
           </span>
           <button
             type="button"
             onClick={() => void loadUsers()}
-            className="font-semibold underline"
+            className="font-bold tracking-wider text-white uppercase underline"
           >
             Coba Lagi
           </button>
@@ -374,13 +373,13 @@ export default function AdminUsersPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={5} className="py-10 text-center text-muted">
+                <td colSpan={5} className="py-12 text-center text-xs text-muted">
                   Memuat daftar pengguna…
                 </td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={5} className="py-10 text-center text-muted">
+                <td colSpan={5} className="py-12 text-center text-xs text-muted">
                   Tidak ada akun yang cocok dengan filter.
                 </td>
               </tr>
@@ -388,8 +387,10 @@ export default function AdminUsersPage() {
               rows.map((row) => (
                 <tr key={row.id}>
                   <th scope="row">
-                    <div>{row.nama}</div>
-                    <div className="font-mono text-xs font-normal text-muted">@{row.username}</div>
+                    <div className="text-white">{row.nama}</div>
+                    <div className="mt-0.5 font-mono text-xs font-normal text-subtle">
+                      @{row.username}
+                    </div>
                   </th>
                   <td data-label="Peran">
                     <RoleBadge role={row.peran} />
@@ -406,12 +407,14 @@ export default function AdminUsersPage() {
                               : undefined
                           }
                         />
-                        {row.instansi ? <div className="text-muted">{row.instansi}</div> : null}
+                        {row.instansi ? (
+                          <div className="mt-0.5 text-muted">{row.instansi}</div>
+                        ) : null}
                       </div>
                     ) : row.kopdes ? (
                       <div>
-                        <div className="font-medium text-ink">{row.kopdes.nama}</div>
-                        <div className="font-mono text-muted">{row.kopdes.kode}</div>
+                        <div className="font-medium text-white">{row.kopdes.nama}</div>
+                        <div className="font-mono text-subtle">{row.kopdes.kode}</div>
                       </div>
                     ) : (
                       <span className="text-muted">{row.instansi ?? "Global"}</span>
@@ -421,7 +424,7 @@ export default function AdminUsersPage() {
                     <div className="flex flex-col items-end gap-1 sm:items-start">
                       <StatusBadge status={row.status} />
                       {row.wajib_ganti_sandi ? (
-                        <span className="text-[11px] font-medium text-amber-700">
+                        <span className="text-[10px] font-semibold tracking-wider text-[#FBBF24] uppercase">
                           Wajib ganti sandi
                         </span>
                       ) : null}
@@ -432,30 +435,30 @@ export default function AdminUsersPage() {
                       <button
                         type="button"
                         onClick={() => openEdit(row)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-slate-100"
+                        className="kopdes-btn-ghost"
                       >
-                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Pencil className="h-3 w-3" aria-hidden="true" />
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleResetPassword(row)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-amber-200 px-2.5 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-50"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-[2px] border border-[#FBBF24]/30 px-2.5 py-1.5 text-xs font-semibold text-[#FCD34D] transition hover:bg-[#F59E0B]/12"
                       >
-                        <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                        <KeyRound className="h-3 w-3" aria-hidden="true" />
                         Reset
                       </button>
                       {currentUser?.id !== row.id ? (
                         <button
                           type="button"
                           onClick={() => void toggleStatus(row)}
-                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
+                          className={`inline-flex cursor-pointer items-center gap-1 rounded-[2px] border px-2.5 py-1.5 text-xs font-semibold transition ${
                             row.status === "AKTIF"
-                              ? "border-red-200 text-red-700 hover:bg-red-50"
-                              : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                              ? "border-[#F87171]/30 text-[#FCA5A5] hover:bg-[#EF4444]/12"
+                              : "border-[#4ADE80]/30 text-[#86EFAC] hover:bg-[#22C55E]/12"
                           }`}
                         >
-                          <Power className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Power className="h-3 w-3" aria-hidden="true" />
                           {row.status === "AKTIF" ? "Nonaktif" : "Aktifkan"}
                         </button>
                       ) : null}
@@ -468,17 +471,18 @@ export default function AdminUsersPage() {
         </table>
       </TableRegion>
 
-      {pagination.total_pages > 1 ? (
-        <div className="mt-4 flex items-center justify-between text-xs text-muted">
-          <span className="tabular-nums">
-            Total {pagination.total} akun · Halaman {pagination.page} dari {pagination.total_pages}
-          </span>
+      <div className="mt-4 flex items-center justify-between text-xs text-muted">
+        <span className="font-mono tabular-nums">
+          Total {pagination.total} akun
+          {pagination.total_pages > 1 ? ` · Hal. ${pagination.page}/${pagination.total_pages}` : ""}
+        </span>
+        {pagination.total_pages > 1 ? (
           <div className="flex gap-2">
             <button
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => p - 1)}
-              className="rounded-lg border border-line bg-card px-3 py-1.5 font-semibold text-ink disabled:opacity-40"
+              className="kopdes-btn-ghost"
             >
               Sebelumnya
             </button>
@@ -486,13 +490,13 @@ export default function AdminUsersPage() {
               type="button"
               disabled={page >= pagination.total_pages}
               onClick={() => setPage((p) => p + 1)}
-              className="rounded-lg border border-line bg-card px-3 py-1.5 font-semibold text-ink disabled:opacity-40"
+              className="kopdes-btn-ghost"
             >
               Berikutnya
             </button>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
 
       <ModalDialog
         open={modalOpen}
@@ -508,7 +512,7 @@ export default function AdminUsersPage() {
         {formError ? (
           <div
             role="alert"
-            className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+            className="mb-4 rounded-[2px] border border-[#F87171]/35 bg-[#EF4444]/12 px-3.5 py-2.5 text-xs text-[#FECACA]"
           >
             {formError}
           </div>
@@ -516,7 +520,7 @@ export default function AdminUsersPage() {
 
         <form onSubmit={handleSave} className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label htmlFor="u-nama" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="u-nama" className={LABEL_CLS}>
               Nama Lengkap *
             </label>
             <input
@@ -530,7 +534,7 @@ export default function AdminUsersPage() {
           </div>
 
           <div>
-            <label htmlFor="u-username" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="u-username" className={LABEL_CLS}>
               Username *
             </label>
             <input
@@ -545,12 +549,12 @@ export default function AdminUsersPage() {
               className="kopdes-input font-mono"
             />
             {fieldErrors.username ? (
-              <p className="mt-1 text-xs text-red-700">{fieldErrors.username}</p>
+              <p className="mt-1 text-xs text-[#F87171]">{fieldErrors.username}</p>
             ) : null}
           </div>
 
           <div>
-            <label htmlFor="u-peran" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="u-peran" className={LABEL_CLS}>
               Peran (RBAC) *
             </label>
             <select
@@ -569,7 +573,7 @@ export default function AdminUsersPage() {
 
           {form.peran === "PENGURUS" || form.peran === "KASIR" ? (
             <div className="sm:col-span-2">
-              <label htmlFor="u-kopdes" className="mb-1 block text-xs font-semibold text-ink">
+              <label htmlFor="u-kopdes" className={LABEL_CLS}>
                 Kopdes Penugasan *
               </label>
               <select
@@ -592,8 +596,8 @@ export default function AdminUsersPage() {
           {form.peran === "PEMERINTAH" ? (
             <>
               <div>
-                <label htmlFor="u-scope" className="mb-1 block text-xs font-semibold text-ink">
-                  Level Cakupan Wilayah *
+                <label htmlFor="u-scope" className={LABEL_CLS}>
+                  Level Cakupan *
                 </label>
                 <select
                   id="u-scope"
@@ -614,7 +618,7 @@ export default function AdminUsersPage() {
               </div>
 
               <div>
-                <label htmlFor="u-region" className="mb-1 block text-xs font-semibold text-ink">
+                <label htmlFor="u-region" className={LABEL_CLS}>
                   Wilayah *
                 </label>
                 {form.scope_level === "NASIONAL" ? (
@@ -638,7 +642,7 @@ export default function AdminUsersPage() {
               </div>
 
               <div>
-                <label htmlFor="u-instansi" className="mb-1 block text-xs font-semibold text-ink">
+                <label htmlFor="u-instansi" className={LABEL_CLS}>
                   Instansi
                 </label>
                 <input
@@ -651,8 +655,8 @@ export default function AdminUsersPage() {
               </div>
 
               <div>
-                <label htmlFor="u-surat" className="mb-1 block text-xs font-semibold text-ink">
-                  No. Surat Tugas (Opsional)
+                <label htmlFor="u-surat" className={LABEL_CLS}>
+                  No. Surat Tugas
                 </label>
                 <input
                   id="u-surat"
@@ -666,7 +670,7 @@ export default function AdminUsersPage() {
           ) : null}
 
           <div>
-            <label htmlFor="u-hp" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="u-hp" className={LABEL_CLS}>
               No. HP (Opsional)
             </label>
             <input
@@ -682,7 +686,7 @@ export default function AdminUsersPage() {
 
           {!editing ? (
             <div>
-              <label htmlFor="u-pw" className="mb-1 block text-xs font-semibold text-ink">
+              <label htmlFor="u-pw" className={LABEL_CLS}>
                 Kata Sandi Awal (Opsional)
               </label>
               <input
@@ -691,28 +695,20 @@ export default function AdminUsersPage() {
                 autoComplete="new-password"
                 value={form.password}
                 onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
-                placeholder="Kosongkan = generate otomatis"
+                placeholder="Kosongkan = auto-generate"
                 className="kopdes-input"
               />
               {fieldErrors.password ? (
-                <p className="mt-1 text-xs text-red-700">{fieldErrors.password}</p>
+                <p className="mt-1 text-xs text-[#F87171]">{fieldErrors.password}</p>
               ) : null}
             </div>
           ) : null}
 
-          <div className="flex justify-end gap-2 pt-2 sm:col-span-2">
-            <button
-              type="button"
-              onClick={() => setModalOpen(false)}
-              className="rounded-xl border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-slate-100"
-            >
+          <div className="flex justify-end gap-2 border-t border-white/10 pt-4 sm:col-span-2">
+            <button type="button" onClick={() => setModalOpen(false)} className="kopdes-btn-ghost">
               Batal
             </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-xl bg-brand px-5 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
-            >
+            <button type="submit" disabled={saving} className="kopdes-btn-primary">
               {saving ? "Menyimpan…" : editing ? "Simpan Perubahan" : "Buat Akun"}
             </button>
           </div>

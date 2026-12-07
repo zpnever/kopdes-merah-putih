@@ -5,12 +5,14 @@ export function StatusBadge({ status }: { status: EntityStatus }) {
   const isAktif = status === "AKTIF";
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-        isAktif ? "bg-[#DCFCE7] text-[#15803D]" : "bg-[#FEE2E2] text-[#B91C1C]"
+      className={`inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-0.5 text-[10px] font-bold tracking-[0.1em] uppercase ${
+        isAktif
+          ? "border-[#4ADE80]/30 bg-[#22C55E]/12 text-[#4ADE80]"
+          : "border-[#F87171]/30 bg-[#EF4444]/12 text-[#F87171]"
       }`}
     >
       <span
-        className={`h-1.5 w-1.5 rounded-full ${isAktif ? "bg-[#16A34A]" : "bg-[#DC2626]"}`}
+        className={`h-1.5 w-1.5 rounded-full ${isAktif ? "bg-[#4ADE80]" : "bg-[#F87171]"}`}
         aria-hidden="true"
       />
       {STATUS_LABELS[status]}
@@ -20,14 +22,14 @@ export function StatusBadge({ status }: { status: EntityStatus }) {
 
 export function RoleBadge({ role }: { role: UserRole }) {
   const styles: Record<UserRole, string> = {
-    ADMINISTRATOR: "bg-brand-soft text-brand border border-red-200",
-    PEMERINTAH: "bg-[#DBEAFE] text-[#1D4ED8] border border-blue-200",
-    PENGURUS: "bg-[#FEF3C7] text-[#B45309] border border-amber-200",
-    KASIR: "bg-[#DCFCE7] text-[#15803D] border border-emerald-200",
+    ADMINISTRATOR: "border-brand/40 bg-brand-soft text-[#FCA5A5]",
+    PEMERINTAH: "border-[#60A5FA]/35 bg-[#3B82F6]/12 text-[#93C5FD]",
+    PENGURUS: "border-[#FBBF24]/35 bg-[#F59E0B]/12 text-[#FCD34D]",
+    KASIR: "border-[#4ADE80]/35 bg-[#22C55E]/12 text-[#86EFAC]",
   };
   return (
     <span
-      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ${styles[role]}`}
+      className={`inline-flex items-center rounded-[2px] border px-2 py-0.5 text-[10px] font-bold tracking-[0.08em] uppercase ${styles[role]}`}
     >
       {ROLE_LABELS[role]}
     </span>
@@ -43,7 +45,7 @@ export function ScopeLabel({
   regionCode: string | null;
   regionName?: string;
 }) {
-  if (!level) return <span className="text-muted">—</span>;
+  if (!level) return <span className="text-subtle">—</span>;
   if (level === "NASIONAL") {
     return <span className="font-medium text-ink">Nasional (Seluruh Indonesia)</span>;
   }
@@ -55,32 +57,27 @@ export function ScopeLabel({
   );
 }
 
-export function KopdesLogo({ compact = false }: { compact?: boolean }) {
+/**
+ * Logo minimalis editorial (titik merah vermilion menyala + wordmark kapital berjarak lebar,
+ * mengikuti gaya header referensi _ (32).jpeg).
+ */
+export function KopdesLogo({ subtitle = "Panel Internal" }: { subtitle?: string | null }) {
   return (
-    <div className="flex items-center gap-2.5">
-      <div
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm"
+    <div className="flex items-center gap-3">
+      <span
+        className="h-2.5 w-2.5 shrink-0 rounded-full bg-brand shadow-[0_0_12px_rgba(220,47,36,0.8)]"
         aria-hidden="true"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          className="h-5 w-5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-        >
-          <title>Logo Kopdes Merah Putih</title>
-          <path d="M3 10.5L12 4l9 6.5" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M5 9.5V20h14V9.5" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M9.5 20v-6h5v6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </div>
-      {!compact ? (
-        <div className="leading-tight">
-          <div className="text-sm font-bold tracking-tight text-ink">KOPDES MERAH PUTIH</div>
-          <div className="text-[11px] font-medium text-muted">Transparansi &amp; Pengawasan</div>
+      />
+      <div className="leading-none">
+        <div className="text-xs font-bold tracking-[0.22em] text-white uppercase">
+          KOPDES <span className="text-white/55">ID</span>
         </div>
-      ) : null}
+        {subtitle ? (
+          <div className="mt-1 text-[10px] font-medium tracking-[0.14em] text-muted uppercase">
+            {subtitle}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -1,0 +1,64 @@
+@import "tailwindcss";
+@import "@kopdes/ui/theme.css";
+
+@theme inline {
+  --color-void: var(--bg-void);
+  --color-canvas: var(--surface-bg);
+  --color-card: var(--surface-card);
+  --color-elevated: var(--surface-elevated);
+  --color-line: var(--border-solid);
+  --color-brand: var(--brand-primary);
+  --color-brand-hover: var(--brand-primary-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-ink: var(--text-primary);
+  --color-muted: var(--text-secondary);
+  --color-subtle: var(--text-subtle);
+  --font-display: var(--font-barlow-condensed), "Barlow Condensed", Impact, sans-serif;
+  --font-sans: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", system-ui, -apple-system,
+    sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--surface-bg);
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background-color: var(--surface-bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+dialog.editorial-dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+  background: #121921;
+  color: var(--text-primary);
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: hidden;
+  box-shadow: 0 32px 64px -16px rgba(0, 0, 0, 0.7);
+}
+
+dialog.editorial-dialog::backdrop {
+  background-color: rgba(6, 10, 14, 0.78);
+  backdrop-filter: blur(4px);
+}

@@ -30,6 +30,7 @@ import {
 } from "../../../lib/types.ts";
 
 type ActiveTab = "kasir" | "perangkat" | "profil";
+const LABEL_CLS = "mb-1.5 block text-[11px] font-bold tracking-[0.12em] text-white/80 uppercase";
 
 function PengurusPenggunaContent() {
   const { user } = useAuth();
@@ -39,21 +40,18 @@ function PengurusPenggunaContent() {
     initialTab === "perangkat" || initialTab === "profil" ? initialTab : "kasir",
   );
 
-  // Kasir state
   const [kasirList, setKasirList] = useState<UserDto[]>([]);
   const [loadingKasir, setLoadingKasir] = useState(true);
   const [kasirModal, setKasirModal] = useState(false);
   const [editingKasir, setEditingKasir] = useState<UserDto | null>(null);
   const [kasirForm, setKasirForm] = useState({ nama: "", username: "", no_hp: "", password: "" });
 
-  // Device state
   const [devices, setDevices] = useState<PerangkatPosDto[]>([]);
   const [loadingDevices, setLoadingDevices] = useState(true);
   const [deviceModal, setDeviceModal] = useState(false);
   const [editingDevice, setEditingDevice] = useState<PerangkatPosDto | null>(null);
   const [deviceForm, setDeviceForm] = useState({ kode_perangkat: "", nama: "" });
 
-  // Profil Kopdes terbatas
   const [kopdesDetail, setKopdesDetail] = useState<KopdesDto | null>(null);
   const [profilForm, setProfilForm] = useState({ alamat: "", telepon: "", qris_nmid: "" });
   const [profilSuccess, setProfilSuccess] = useState<string | null>(null);
@@ -146,7 +144,7 @@ function PengurusPenggunaContent() {
           setTempPwInfo({
             username: res.data.user.username,
             password: res.data.temporary_password,
-            title: "Akun Kasir Berhasil Dibuat",
+            title: "Akun Kasir Dibuat",
           });
         }
       }
@@ -173,7 +171,7 @@ function PengurusPenggunaContent() {
       setTempPwInfo({
         username: res.data.username,
         password: res.data.temporary_password,
-        title: "Kata Sandi Kasir Direset",
+        title: "Sandi Kasir Direset",
       });
     } catch (err) {
       setPageError(err instanceof ApiClientError ? err.message : "Gagal mereset kata sandi.");
@@ -272,8 +270,9 @@ function PengurusPenggunaContent() {
 
   return (
     <AppShell
+      eyebrow={`02 · UC-15 · ${user?.kopdes?.kode ?? "KOPDES"}`}
       title="Kasir, Perangkat & Profil"
-      subtitle={`Pengelolaan akun kasir dan tablet POS untuk ${user?.kopdes?.nama ?? "Kopdes Anda"} (UC-15).`}
+      subtitle={`Pengelolaan akun kasir dan tablet POS untuk ${user?.kopdes?.nama ?? "Kopdes Anda"}.`}
       actions={
         tab === "kasir" ? (
           <button
@@ -285,9 +284,9 @@ function PengurusPenggunaContent() {
               setFieldErrors({});
               setKasirModal(true);
             }}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover"
+            className="kopdes-btn-primary"
           >
-            <Plus className="h-4 w-4" aria-hidden="true" />
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             Tambah Kasir
           </button>
         ) : tab === "perangkat" ? (
@@ -300,19 +299,19 @@ function PengurusPenggunaContent() {
               setFieldErrors({});
               setDeviceModal(true);
             }}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover"
+            className="kopdes-btn-primary"
           >
-            <Plus className="h-4 w-4" aria-hidden="true" />
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             Daftar Perangkat
           </button>
         ) : null
       }
     >
-      {/* Tabs */}
+      {/* Editorial Underline Tabs (mengikuti gaya navbar _ (32).jpeg) */}
       <div
         role="tablist"
         aria-label="Submenu pengelolaan Kopdes"
-        className="mb-5 flex flex-wrap gap-2 border-b border-line pb-3"
+        className="mb-6 flex flex-wrap gap-6 border-b border-white/10"
       >
         {[
           { id: "kasir" as const, label: "Akun Kasir", icon: Users, count: kasirList.length },
@@ -331,22 +330,22 @@ function PengurusPenggunaContent() {
                 setPageError(null);
                 setTab(item.id);
               }}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-                active
-                  ? "bg-brand text-white shadow-sm"
-                  : "border border-line bg-card text-slate-700 hover:bg-slate-100"
+              className={`relative inline-flex cursor-pointer items-center gap-2 pb-3 text-[11px] font-bold tracking-[0.14em] uppercase transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                active ? "text-white" : "text-muted hover:text-white/85"
               }`}
             >
-              <Icon className="h-4 w-4" aria-hidden="true" />
+              <Icon className={`h-3.5 w-3.5 ${active ? "text-brand" : ""}`} aria-hidden="true" />
               {item.label}
               {item.count !== undefined ? (
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] tabular-nums ${
-                    active ? "bg-white/20 text-white" : "bg-slate-100 text-muted"
-                  }`}
-                >
-                  {item.count}
+                <span className="font-mono text-[10px] tabular-nums text-subtle">
+                  [{String(item.count).padStart(2, "0")}]
                 </span>
+              ) : null}
+              {active ? (
+                <span
+                  className="absolute bottom-[-1px] left-0 h-[2px] w-full bg-brand"
+                  aria-hidden="true"
+                />
               ) : null}
             </button>
           );
@@ -356,9 +355,9 @@ function PengurusPenggunaContent() {
       {pageError ? (
         <div
           role="alert"
-          className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="mb-4 flex items-center gap-2 rounded-[2px] border border-[#F87171]/35 bg-[#EF4444]/12 px-4 py-3 text-xs text-[#FECACA]"
         >
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <AlertCircle className="h-4 w-4 shrink-0 text-[#F87171]" aria-hidden="true" />
           {pageError}
         </div>
       ) : null}
@@ -381,24 +380,26 @@ function PengurusPenggunaContent() {
             <tbody>
               {loadingKasir ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-muted">
+                  <td colSpan={5} className="py-12 text-center text-xs text-muted">
                     Memuat akun kasir…
                   </td>
                 </tr>
               ) : kasirList.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-muted">
+                  <td colSpan={5} className="py-12 text-center text-xs text-muted">
                     Belum ada akun kasir terdaftar.
                   </td>
                 </tr>
               ) : (
                 kasirList.map((row) => (
                   <tr key={row.id}>
-                    <th scope="row">{row.nama}</th>
-                    <td data-label="Username" className="font-mono text-xs text-muted">
+                    <th scope="row" className="text-white">
+                      {row.nama}
+                    </th>
+                    <td data-label="Username" className="font-mono text-xs text-subtle">
                       @{row.username}
                     </td>
-                    <td data-label="No. HP" className="text-xs tabular-nums">
+                    <td data-label="No. HP" className="font-mono text-xs tabular-nums text-muted">
                       {row.no_hp ?? "—"}
                     </td>
                     <td data-label="Status">
@@ -420,29 +421,29 @@ function PengurusPenggunaContent() {
                             setFieldErrors({});
                             setKasirModal(true);
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-slate-100"
+                          className="kopdes-btn-ghost"
                         >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Pencil className="h-3 w-3" aria-hidden="true" />
                           Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => void resetKasirPw(row)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-amber-200 px-2.5 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-50"
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-[2px] border border-[#FBBF24]/30 px-2.5 py-1.5 text-xs font-semibold text-[#FCD34D] hover:bg-[#F59E0B]/12"
                         >
-                          <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                          Reset Sandi
+                          <KeyRound className="h-3 w-3" aria-hidden="true" />
+                          Reset
                         </button>
                         <button
                           type="button"
                           onClick={() => void toggleKasirStatus(row)}
-                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
+                          className={`inline-flex cursor-pointer items-center gap-1 rounded-[2px] border px-2.5 py-1.5 text-xs font-semibold ${
                             row.status === "AKTIF"
-                              ? "border-red-200 text-red-700 hover:bg-red-50"
-                              : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                              ? "border-[#F87171]/30 text-[#FCA5A5] hover:bg-[#EF4444]/12"
+                              : "border-[#4ADE80]/30 text-[#86EFAC] hover:bg-[#22C55E]/12"
                           }`}
                         >
-                          <Power className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Power className="h-3 w-3" aria-hidden="true" />
                           {row.status === "AKTIF" ? "Nonaktif" : "Aktifkan"}
                         </button>
                       </div>
@@ -473,23 +474,25 @@ function PengurusPenggunaContent() {
             <tbody>
               {loadingDevices ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-muted">
+                  <td colSpan={5} className="py-12 text-center text-xs text-muted">
                     Memuat perangkat POS…
                   </td>
                 </tr>
               ) : devices.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-muted">
+                  <td colSpan={5} className="py-12 text-center text-xs text-muted">
                     Belum ada tablet POS terdaftar.
                   </td>
                 </tr>
               ) : (
                 devices.map((dev) => (
                   <tr key={dev.id}>
-                    <th scope="row" className="font-mono text-xs tabular-nums">
+                    <th scope="row" className="font-mono text-xs tabular-nums text-white">
                       {dev.kode_perangkat}
                     </th>
-                    <td data-label="Nama Tablet">{dev.nama}</td>
+                    <td data-label="Nama Tablet" className="text-slate-200">
+                      {dev.nama}
+                    </td>
                     <td data-label="Sinkron Terakhir" className="text-xs text-muted">
                       {dev.last_sync_at
                         ? formatTanggalKopdes(dev.last_sync_at, zonaWaktu)
@@ -509,21 +512,21 @@ function PengurusPenggunaContent() {
                             setFieldErrors({});
                             setDeviceModal(true);
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-slate-100"
+                          className="kopdes-btn-ghost"
                         >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Pencil className="h-3 w-3" aria-hidden="true" />
                           Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => void toggleDeviceStatus(dev)}
-                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
+                          className={`inline-flex cursor-pointer items-center gap-1 rounded-[2px] border px-2.5 py-1.5 text-xs font-semibold ${
                             dev.status === "AKTIF"
-                              ? "border-red-200 text-red-700 hover:bg-red-50"
-                              : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                              ? "border-[#F87171]/30 text-[#FCA5A5] hover:bg-[#EF4444]/12"
+                              : "border-[#4ADE80]/30 text-[#86EFAC] hover:bg-[#22C55E]/12"
                           }`}
                         >
-                          <Power className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Power className="h-3 w-3" aria-hidden="true" />
                           {dev.status === "AKTIF" ? "Nonaktif" : "Aktifkan"}
                         </button>
                       </div>
@@ -537,19 +540,24 @@ function PengurusPenggunaContent() {
       ) : null}
 
       {tab === "profil" ? (
-        <div className="max-w-xl rounded-2xl border border-line bg-card p-6 shadow-sm">
+        <div className="relative max-w-xl rounded-[2px] border border-white/10 bg-card p-6">
+          <span className="absolute left-0 top-0 h-[2px] w-16 bg-brand" aria-hidden="true" />
+
           {profilSuccess ? (
-            <output className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">
-              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <output className="mb-4 flex items-center gap-2 rounded-[2px] border border-[#4ADE80]/30 bg-[#22C55E]/10 px-3.5 py-2.5 text-xs text-[#BBF7D0]">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#4ADE80]" aria-hidden="true" />
               {profilSuccess}
             </output>
           ) : null}
 
           <form onSubmit={handleSaveProfil} className="space-y-4">
-            <div className="rounded-xl bg-slate-50 p-3.5 text-xs text-muted">
-              <div className="font-semibold text-ink">{kopdesDetail?.nama ?? "…"}</div>
-              <div className="mt-0.5 font-mono">
-                Kode: {kopdesDetail?.kode} · Slug: /{kopdesDetail?.slug}
+            <div className="rounded-[2px] border border-white/10 bg-[#0c1218] p-4 text-xs text-muted">
+              <div className="font-display text-xl font-bold text-white uppercase">
+                {kopdesDetail?.nama ?? "…"}
+              </div>
+              <div className="mt-1 font-mono text-[11px]">
+                Kode: <span className="text-white">{kopdesDetail?.kode}</span> · Slug:{" "}
+                <span className="text-white">/{kopdesDetail?.slug}</span>
               </div>
               <div className="mt-0.5">
                 {kopdesDetail?.kab_kota_nama}, {kopdesDetail?.provinsi_nama}
@@ -557,7 +565,7 @@ function PengurusPenggunaContent() {
             </div>
 
             <div>
-              <label htmlFor="p-alamat" className="mb-1 block text-xs font-semibold text-ink">
+              <label htmlFor="p-alamat" className={LABEL_CLS}>
                 Alamat Gerai *
               </label>
               <input
@@ -571,7 +579,7 @@ function PengurusPenggunaContent() {
             </div>
 
             <div>
-              <label htmlFor="p-tel" className="mb-1 block text-xs font-semibold text-ink">
+              <label htmlFor="p-tel" className={LABEL_CLS}>
                 Telepon
               </label>
               <input
@@ -584,7 +592,7 @@ function PengurusPenggunaContent() {
             </div>
 
             <div>
-              <label htmlFor="p-nmid" className="mb-1 block text-xs font-semibold text-ink">
+              <label htmlFor="p-nmid" className={LABEL_CLS}>
                 NMID QRIS Statis Koperasi
               </label>
               <input
@@ -595,17 +603,14 @@ function PengurusPenggunaContent() {
                 placeholder="ID1026004918273"
                 className="kopdes-input font-mono"
               />
-              <p className="mt-1 text-xs text-muted">
-                Unggah berkas gambar QRIS statis akan diaktifkan pada <strong>Phase 2</strong>.
+              <p className="mt-1.5 text-xs text-subtle">
+                Unggah berkas gambar QRIS statis akan diaktifkan pada{" "}
+                <strong className="text-muted">Phase 2</strong>.
               </p>
             </div>
 
-            <div className="flex justify-end pt-2">
-              <button
-                type="submit"
-                disabled={saving}
-                className="rounded-xl bg-brand px-5 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
-              >
+            <div className="flex justify-end border-t border-white/10 pt-4">
+              <button type="submit" disabled={saving} className="kopdes-btn-primary">
                 {saving ? "Menyimpan…" : "Simpan Profil"}
               </button>
             </div>
@@ -617,7 +622,7 @@ function PengurusPenggunaContent() {
       <ModalDialog
         open={kasirModal}
         onClose={() => setKasirModal(false)}
-        title={editingKasir ? `Edit Kasir @${editingKasir.username}` : "Tambah Akun Kasir"}
+        title={editingKasir ? `Edit @${editingKasir.username}` : "Tambah Akun Kasir"}
         description={
           editingKasir
             ? "Perbarui identitas dasar kasir."
@@ -627,14 +632,14 @@ function PengurusPenggunaContent() {
         {modalError ? (
           <div
             role="alert"
-            className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+            className="mb-4 rounded-[2px] border border-[#F87171]/35 bg-[#EF4444]/12 p-3 text-xs text-[#FECACA]"
           >
             {modalError}
           </div>
         ) : null}
         <form onSubmit={handleSaveKasir} className="space-y-4">
           <div>
-            <label htmlFor="ksr-nama" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="ksr-nama" className={LABEL_CLS}>
               Nama Lengkap *
             </label>
             <input
@@ -646,7 +651,7 @@ function PengurusPenggunaContent() {
             />
           </div>
           <div>
-            <label htmlFor="ksr-uname" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="ksr-uname" className={LABEL_CLS}>
               Username *
             </label>
             <input
@@ -663,11 +668,11 @@ function PengurusPenggunaContent() {
               className="kopdes-input font-mono"
             />
             {fieldErrors.username ? (
-              <p className="mt-1 text-xs text-red-700">{fieldErrors.username}</p>
+              <p className="mt-1 text-xs text-[#F87171]">{fieldErrors.username}</p>
             ) : null}
           </div>
           <div>
-            <label htmlFor="ksr-hp" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="ksr-hp" className={LABEL_CLS}>
               No. HP (Opsional)
             </label>
             <input
@@ -680,7 +685,7 @@ function PengurusPenggunaContent() {
           </div>
           {!editingKasir ? (
             <div>
-              <label htmlFor="ksr-pw" className="mb-1 block text-xs font-semibold text-ink">
+              <label htmlFor="ksr-pw" className={LABEL_CLS}>
                 Kata Sandi Awal (Opsional)
               </label>
               <input
@@ -689,24 +694,16 @@ function PengurusPenggunaContent() {
                 autoComplete="new-password"
                 value={kasirForm.password}
                 onChange={(e) => setKasirForm((p) => ({ ...p, password: e.target.value }))}
-                placeholder="Kosongkan = generate otomatis"
+                placeholder="Kosongkan = auto-generate"
                 className="kopdes-input"
               />
             </div>
           ) : null}
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setKasirModal(false)}
-              className="rounded-xl border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-slate-100"
-            >
+          <div className="flex justify-end gap-2 border-t border-white/10 pt-4">
+            <button type="button" onClick={() => setKasirModal(false)} className="kopdes-btn-ghost">
               Batal
             </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-xl bg-brand px-5 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
-            >
+            <button type="submit" disabled={saving} className="kopdes-btn-primary">
               {saving ? "Menyimpan…" : "Simpan"}
             </button>
           </div>
@@ -717,22 +714,20 @@ function PengurusPenggunaContent() {
       <ModalDialog
         open={deviceModal}
         onClose={() => setDeviceModal(false)}
-        title={
-          editingDevice ? `Edit Perangkat ${editingDevice.kode_perangkat}` : "Daftarkan Tablet POS"
-        }
+        title={editingDevice ? `Edit ${editingDevice.kode_perangkat}` : "Daftarkan Tablet POS"}
         description="Kode perangkat menjadi bagian nomor transaksi offline (BR-16) agar tidak bentrok antar tablet."
       >
         {modalError ? (
           <div
             role="alert"
-            className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+            className="mb-4 rounded-[2px] border border-[#F87171]/35 bg-[#EF4444]/12 p-3 text-xs text-[#FECACA]"
           >
             {modalError}
           </div>
         ) : null}
         <form onSubmit={handleSaveDevice} className="space-y-4">
           <div>
-            <label htmlFor="dev-kode" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="dev-kode" className={LABEL_CLS}>
               Kode Perangkat *
             </label>
             <input
@@ -752,11 +747,11 @@ function PengurusPenggunaContent() {
               className="kopdes-input font-mono uppercase"
             />
             {fieldErrors.kode_perangkat ? (
-              <p className="mt-1 text-xs text-red-700">{fieldErrors.kode_perangkat}</p>
+              <p className="mt-1 text-xs text-[#F87171]">{fieldErrors.kode_perangkat}</p>
             ) : null}
           </div>
           <div>
-            <label htmlFor="dev-nama" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="dev-nama" className={LABEL_CLS}>
               Nama Perangkat *
             </label>
             <input
@@ -768,19 +763,15 @@ function PengurusPenggunaContent() {
               className="kopdes-input"
             />
           </div>
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 border-t border-white/10 pt-4">
             <button
               type="button"
               onClick={() => setDeviceModal(false)}
-              className="rounded-xl border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-slate-100"
+              className="kopdes-btn-ghost"
             >
               Batal
             </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-xl bg-brand px-5 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
-            >
+            <button type="submit" disabled={saving} className="kopdes-btn-primary">
               {saving ? "Menyimpan…" : "Simpan"}
             </button>
           </div>
@@ -802,7 +793,7 @@ export default function PengurusPenggunaPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-dvh items-center justify-center bg-canvas text-sm text-muted">
+        <div className="flex min-h-dvh items-center justify-center bg-canvas text-xs tracking-[0.14em] text-muted uppercase">
           Memuat…
         </div>
       }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Tablet, Users } from "lucide-react";
+import { ArrowRight, QrCode, Tablet, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AppShell } from "../../components/AppShell.tsx";
@@ -30,40 +30,79 @@ export default function PengurusHomePage() {
 
   return (
     <AppShell
+      eyebrow={`Pengurus Koperasi · ${user?.kopdes?.kode ?? "KOPDES"}`}
       title={user?.kopdes?.nama ?? "Dashboard Pengurus"}
-      subtitle="Ringkasan operasional Phase 1. Modul Barang/Promo masuk Phase 2 dan Keuangan/RAB masuk Phase 4."
+      subtitle="Operasional Phase 1. Master barang/promo/stok aktif di Phase 2, dan keuangan/RAB aktif di Phase 4."
+      bannerImage="/images/login-kopdes-dusk.jpg"
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-px border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-3">
         <Link
           href="/pengurus/pengguna"
-          className="group rounded-2xl border border-line bg-card p-5 shadow-sm transition hover:border-brand/40"
+          className="group relative flex flex-col justify-between bg-card p-6 transition hover:bg-elevated"
         >
+          <span
+            className="absolute left-0 top-0 h-[2px] w-0 bg-brand transition-all duration-300 group-hover:w-full"
+            aria-hidden="true"
+          />
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-muted">Akun Kasir Aktif/Terdaftar</span>
-            <Users className="h-5 w-5 text-brand" aria-hidden="true" />
+            <span className="text-[11px] font-bold tracking-[0.14em] text-muted uppercase">
+              01 · Akun Kasir
+            </span>
+            <Users className="h-4 w-4 text-brand" aria-hidden="true" />
           </div>
-          <div className="mt-3 text-3xl font-bold tabular-nums text-ink">
-            {counts ? counts.kasir : "…"}
+          <div className="font-display mt-5 text-6xl font-extrabold tabular-nums text-white">
+            {counts ? String(counts.kasir).padStart(2, "0") : "—"}
           </div>
-          <p className="mt-2 text-xs font-semibold text-brand group-hover:underline">
-            Kelola akun kasir →
-          </p>
+          <span className="mt-5 inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-white/80 uppercase group-hover:text-brand">
+            Kelola Akun Kasir
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+          </span>
         </Link>
 
         <Link
           href="/pengurus/pengguna?tab=perangkat"
-          className="group rounded-2xl border border-line bg-card p-5 shadow-sm transition hover:border-brand/40"
+          className="group relative flex flex-col justify-between bg-card p-6 transition hover:bg-elevated"
         >
+          <span
+            className="absolute left-0 top-0 h-[2px] w-0 bg-brand transition-all duration-300 group-hover:w-full"
+            aria-hidden="true"
+          />
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-muted">Perangkat Tablet POS</span>
-            <Tablet className="h-5 w-5 text-brand" aria-hidden="true" />
+            <span className="text-[11px] font-bold tracking-[0.14em] text-muted uppercase">
+              02 · Tablet POS
+            </span>
+            <Tablet className="h-4 w-4 text-brand" aria-hidden="true" />
           </div>
-          <div className="mt-3 text-3xl font-bold tabular-nums text-ink">
-            {counts ? counts.devices : "…"}
+          <div className="font-display mt-5 text-6xl font-extrabold tabular-nums text-white">
+            {counts ? String(counts.devices).padStart(2, "0") : "—"}
           </div>
-          <p className="mt-2 text-xs font-semibold text-brand group-hover:underline">
-            Kelola perangkat POS →
-          </p>
+          <span className="mt-5 inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-white/80 uppercase group-hover:text-brand">
+            Kelola Perangkat POS
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+          </span>
+        </Link>
+
+        <Link
+          href="/pengurus/pengguna?tab=profil"
+          className="group relative flex flex-col justify-between bg-card p-6 transition hover:bg-elevated sm:col-span-2 lg:col-span-1"
+        >
+          <span
+            className="absolute left-0 top-0 h-[2px] w-0 bg-brand transition-all duration-300 group-hover:w-full"
+            aria-hidden="true"
+          />
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold tracking-[0.14em] text-muted uppercase">
+              03 · Profil &amp; QRIS
+            </span>
+            <QrCode className="h-4 w-4 text-brand" aria-hidden="true" />
+          </div>
+          <div className="font-display mt-5 text-3xl font-bold text-white uppercase">
+            /{user?.kopdes?.slug ?? "kopdes"}
+          </div>
+          <span className="mt-5 inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-white/80 uppercase group-hover:text-brand">
+            Atur Alamat &amp; NMID
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+          </span>
         </Link>
       </div>
     </AppShell>

@@ -15,7 +15,7 @@ interface ModalDialogProps {
 /**
  * Modal dialog aksesibel berbasis native `<dialog closedby="any">` & `showModal()`,
  * dilengkapi fallback light-dismiss Safari saat `HTMLDialogElement.prototype.closedBy`
- * belum tersedia (mengikuti panduan Modern Web Guidance).
+ * belum tersedia (panduan Modern Web Guidance).
  */
 export function ModalDialog({
   open,
@@ -37,33 +37,30 @@ export function ModalDialog({
       if (!dialog.open) {
         dialog.showModal();
       }
-    } else if (dialog.open) {
+      if ("closedBy" in HTMLDialogElement.prototype) return;
+
+      const handleBackdropClick = (event: MouseEvent) => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        const inside =
+          rect.top <= event.clientY &&
+          event.clientY <= rect.top + rect.height &&
+          rect.left <= event.clientX &&
+          event.clientX <= rect.left + rect.width;
+        if (!inside) {
+          dialog.close();
+        }
+      };
+
+      dialog.addEventListener("click", handleBackdropClick);
+      return () => dialog.removeEventListener("click", handleBackdropClick);
+    }
+
+    if (dialog.open) {
       dialog.close();
     }
+    return undefined;
   }, [open]);
-
-  // Fallback light-dismiss untuk browser tanpa dukungan atribut `closedby` (mis. Safari)
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if ("closedBy" in HTMLDialogElement.prototype) return;
-
-    const handleBackdropClick = (event: MouseEvent) => {
-      if (event.target !== dialog) return;
-      const rect = dialog.getBoundingClientRect();
-      const inside =
-        rect.top <= event.clientY &&
-        event.clientY <= rect.top + rect.height &&
-        rect.left <= event.clientX &&
-        event.clientX <= rect.left + rect.width;
-      if (!inside) {
-        dialog.close();
-      }
-    };
-
-    dialog.addEventListener("click", handleBackdropClick);
-    return () => dialog.removeEventListener("click", handleBackdropClick);
-  }, []);
 
   if (!open) return null;
 
@@ -79,13 +76,17 @@ export function ModalDialog({
       className={`kopdes-dialog ${maxWidthClass ?? ""}`}
     >
       <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
-        <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+        <div className="relative flex items-start justify-between gap-4 border-b border-white/10 bg-[#10171e] px-6 py-4">
+          <span className="absolute left-0 top-0 h-[2px] w-16 bg-brand" aria-hidden="true" />
           <div>
-            <h2 id={titleId} className="text-base font-semibold text-ink">
+            <h2
+              id={titleId}
+              className="font-display text-2xl font-bold tracking-[0.03em] text-white uppercase"
+            >
               {title}
             </h2>
             {description ? (
-              <p id={descId} className="mt-0.5 text-sm text-muted">
+              <p id={descId} className="mt-1 text-xs leading-relaxed text-muted">
                 {description}
               </p>
             ) : null}
@@ -94,7 +95,7 @@ export function ModalDialog({
             type="button"
             onClick={() => dialogRef.current?.close()}
             aria-label="Tutup dialog"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-slate-100 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] text-muted transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

@@ -84,16 +84,19 @@ function ChangePasswordContent() {
 
   return (
     <AppShell
+      eyebrow="Keamanan Akun · FR-AUT-08"
       title="Ganti Kata Sandi"
-      subtitle="Perbarui kata sandi akun Anda secara berkala. Mengganti sandi otomatis mencabut sesi pada perangkat lain."
+      subtitle="Mengganti kata sandi otomatis mencabut seluruh refresh token aktif pada perangkat lain."
     >
-      <div className="max-w-lg rounded-2xl border border-line bg-card p-6 shadow-sm">
+      <div className="relative max-w-lg rounded-[2px] border border-white/10 bg-card p-6">
+        <span className="absolute left-0 top-0 h-[2px] w-16 bg-brand" aria-hidden="true" />
+
         {isForced ? (
-          <output className="mb-5 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+          <output className="mb-5 flex items-start gap-2.5 rounded-[2px] border border-[#FBBF24]/30 bg-[#F59E0B]/10 p-3.5 text-xs leading-relaxed text-[#FDE68A]">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#FBBF24]" aria-hidden="true" />
             <p>
-              Anda menggunakan <strong>kata sandi sementara</strong>. Wajib ganti kata sandi
-              terlebih dahulu sebelum mengakses menu lainnya.
+              Anda menggunakan <strong className="text-white">kata sandi sementara</strong>. Wajib
+              ganti kata sandi terlebih dahulu sebelum mengakses menu lainnya.
             </p>
           </output>
         ) : null}
@@ -101,9 +104,9 @@ function ChangePasswordContent() {
         {bannerError ? (
           <div
             role="alert"
-            className="mb-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800"
+            className="mb-5 flex items-start gap-2.5 rounded-[2px] border border-[#F87171]/35 bg-[#EF4444]/12 p-3.5 text-xs text-[#FECACA]"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F87171]" aria-hidden="true" />
             <p>
               <span className="sr-only">Galat: </span>
               {bannerError}
@@ -112,15 +115,18 @@ function ChangePasswordContent() {
         ) : null}
 
         {successMsg ? (
-          <output className="mb-5 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+          <output className="mb-5 flex items-start gap-2.5 rounded-[2px] border border-[#4ADE80]/30 bg-[#22C55E]/10 p-3.5 text-xs text-[#BBF7D0]">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#4ADE80]" aria-hidden="true" />
             <p>{successMsg}</p>
           </output>
         ) : null}
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label htmlFor="old-password" className="mb-1.5 block text-sm font-semibold text-ink">
+            <label
+              htmlFor="old-password"
+              className="mb-2 block text-[11px] font-bold tracking-[0.12em] text-white/85 uppercase"
+            >
               Kata Sandi Lama
             </label>
             <div className="relative">
@@ -142,13 +148,13 @@ function ChangePasswordContent() {
                 onClick={() => setShowOld((p) => !p)}
                 aria-pressed={showOld}
                 aria-label={showOld ? "Sembunyikan kata sandi lama" : "Tampilkan kata sandi lama"}
-                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted hover:text-ink"
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted hover:text-white"
               >
                 {showOld ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
             {fieldErrors.password_lama ? (
-              <p id="old-password-error" className="mt-1.5 text-xs font-medium text-red-700">
+              <p id="old-password-error" className="mt-1.5 text-xs font-medium text-[#F87171]">
                 <span className="sr-only">Galat: </span>
                 {fieldErrors.password_lama}
               </p>
@@ -156,18 +162,21 @@ function ChangePasswordContent() {
           </div>
 
           <div>
-            <label htmlFor="new-password" className="mb-1 block text-sm font-semibold text-ink">
+            <label
+              htmlFor="new-password"
+              className="mb-1.5 block text-[11px] font-bold tracking-[0.12em] text-white/85 uppercase"
+            >
               Kata Sandi Baru
             </label>
-            {/* Aturan diletakkan DI ATAS input sesuai Modern Web Guidance agar tidak tertutup keyboard/autofill */}
-            <ul id="password-rules" className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-              <li className={hasMinLen ? "font-semibold text-[#15803D]" : "text-muted"}>
+            {/* Aturan diletakkan DI ATAS input sesuai Modern Web Guidance */}
+            <ul id="password-rules" className="mb-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+              <li className={hasMinLen ? "font-semibold text-[#4ADE80]" : "text-muted"}>
                 {hasMinLen ? "✓" : "•"} Minimal 8 karakter
               </li>
-              <li className={hasLetter ? "font-semibold text-[#15803D]" : "text-muted"}>
+              <li className={hasLetter ? "font-semibold text-[#4ADE80]" : "text-muted"}>
                 {hasLetter ? "✓" : "•"} Mengandung huruf
               </li>
-              <li className={hasDigit ? "font-semibold text-[#15803D]" : "text-muted"}>
+              <li className={hasDigit ? "font-semibold text-[#4ADE80]" : "text-muted"}>
                 {hasDigit ? "✓" : "•"} Mengandung angka
               </li>
             </ul>
@@ -194,25 +203,21 @@ function ChangePasswordContent() {
                 onClick={() => setShowNew((p) => !p)}
                 aria-pressed={showNew}
                 aria-label={showNew ? "Sembunyikan kata sandi baru" : "Tampilkan kata sandi baru"}
-                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted hover:text-ink"
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted hover:text-white"
               >
                 {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
             {fieldErrors.password_baru ? (
-              <p id="new-password-error" className="mt-1.5 text-xs font-medium text-red-700">
+              <p id="new-password-error" className="mt-1.5 text-xs font-medium text-[#F87171]">
                 <span className="sr-only">Galat: </span>
                 {fieldErrors.password_baru}
               </p>
             ) : null}
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-2">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex h-10 items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-            >
+          <div className="flex justify-end border-t border-white/10 pt-4">
+            <button type="submit" disabled={submitting} className="kopdes-btn-primary">
               {submitting ? "Menyimpan…" : "Simpan Kata Sandi Baru"}
             </button>
           </div>
@@ -226,7 +231,7 @@ export default function ChangePasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-dvh items-center justify-center bg-canvas text-sm text-muted">
+        <div className="flex min-h-dvh items-center justify-center bg-canvas text-xs tracking-[0.14em] text-muted uppercase">
           Memuat…
         </div>
       }

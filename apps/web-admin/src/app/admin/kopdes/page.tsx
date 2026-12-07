@@ -49,6 +49,8 @@ function slugify(input: string): string {
     .slice(0, 80);
 }
 
+const LABEL_CLS = "mb-1.5 block text-[11px] font-bold tracking-[0.12em] text-white/80 uppercase";
+
 export default function AdminKopdesPage() {
   const [rows, setRows] = useState<KopdesDto[]>([]);
   const [pagination, setPagination] = useState<PaginationMeta>({
@@ -61,13 +63,11 @@ export default function AdminKopdesPage() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Filters
   const [q, setQ] = useState("");
   const [filterProv, setFilterProv] = useState("");
   const [filterStatus, setFilterStatus] = useState<"" | EntityStatus>("");
   const [page, setPage] = useState(1);
 
-  // Modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<KopdesDto | null>(null);
   const [form, setForm] = useState<KopdesFormState>(EMPTY_FORM);
@@ -86,7 +86,7 @@ export default function AdminKopdesPage() {
       const res = await apiRequest<WilayahDto[]>("/wilayah");
       setWilayah(res.data);
     } catch {
-      // Abaikan sementara; error akan muncul pada fetch utama
+      // handled on main fetch
     }
   }, []);
 
@@ -226,27 +226,24 @@ export default function AdminKopdesPage() {
 
   return (
     <AppShell
+      eyebrow="02 · UC-29 · Entitas Koperasi"
       title="Manajemen Kopdes"
-      subtitle="Kelola entitas Koperasi Desa/Kelurahan Merah Putih, wilayah, zona waktu, dan status aktif (UC-29)."
+      subtitle="Kelola entitas Koperasi Desa/Kelurahan Merah Putih, wilayah Kemendagri, zona waktu, dan status aktif."
       actions={
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
+        <button type="button" onClick={openCreate} className="kopdes-btn-primary">
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           Tambah Kopdes
         </button>
       }
     >
       {/* Bar Filter */}
-      <div className="mb-4 grid gap-3 rounded-2xl border border-line bg-card p-4 sm:grid-cols-3 lg:grid-cols-4">
-        <div className="relative sm:col-span-2 lg:col-span-2">
+      <div className="mb-5 grid gap-3 rounded-[2px] border border-white/10 bg-card p-4 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="relative sm:col-span-2">
           <label htmlFor="search-kopdes" className="sr-only">
             Cari Kopdes
           </label>
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle"
             aria-hidden="true"
           />
           <input
@@ -308,23 +305,22 @@ export default function AdminKopdesPage() {
       {errorMsg ? (
         <div
           role="alert"
-          className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="mb-4 flex items-center justify-between gap-3 rounded-[2px] border border-[#F87171]/35 bg-[#EF4444]/12 px-4 py-3 text-xs text-[#FECACA]"
         >
           <span className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <AlertCircle className="h-4 w-4 shrink-0 text-[#F87171]" aria-hidden="true" />
             {errorMsg}
           </span>
           <button
             type="button"
             onClick={() => void loadKopdes()}
-            className="font-semibold underline hover:no-underline"
+            className="font-bold tracking-wider text-white uppercase underline hover:no-underline"
           >
             Coba Lagi
           </button>
         </div>
       ) : null}
 
-      {/* Tabel Responsif */}
       <TableRegion labelledBy="kopdes-table-caption">
         <table className="kopdes-table">
           <caption id="kopdes-table-caption" className="visually-hidden">
@@ -343,13 +339,13 @@ export default function AdminKopdesPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={6} className="py-10 text-center text-muted">
+                <td colSpan={6} className="py-12 text-center text-xs text-muted">
                   Memuat daftar Kopdes…
                 </td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-10 text-center text-muted">
+                <td colSpan={6} className="py-12 text-center text-xs text-muted">
                   Tidak ada Kopdes yang cocok dengan filter saat ini.
                 </td>
               </tr>
@@ -357,22 +353,22 @@ export default function AdminKopdesPage() {
               rows.map((row) => (
                 <tr key={row.id}>
                   <th scope="row">
-                    <div>{row.nama}</div>
-                    <div className="text-xs font-normal text-muted">
+                    <div className="text-white">{row.nama}</div>
+                    <div className="mt-0.5 text-xs font-normal text-muted">
                       {row.desa_kelurahan}, Kec. {row.kecamatan}
                     </div>
                   </th>
                   <td data-label="Kode & Slug">
-                    <div className="font-mono text-xs font-semibold tabular-nums text-ink">
+                    <div className="font-mono text-xs font-semibold tabular-nums text-white">
                       {row.kode}
                     </div>
-                    <div className="font-mono text-[11px] text-muted">/{row.slug}</div>
+                    <div className="font-mono text-[11px] text-subtle">/{row.slug}</div>
                   </td>
                   <td data-label="Wilayah">
-                    <div className="text-ink">{row.kab_kota_nama}</div>
+                    <div className="text-slate-200">{row.kab_kota_nama}</div>
                     <div className="text-xs text-muted">{row.provinsi_nama}</div>
                   </td>
-                  <td data-label="Zona" className="text-xs font-medium text-muted">
+                  <td data-label="Zona" className="font-mono text-xs text-muted">
                     {ZONA_WAKTU_LABELS[row.zona_waktu]}
                   </td>
                   <td data-label="Status">
@@ -383,21 +379,21 @@ export default function AdminKopdesPage() {
                       <button
                         type="button"
                         onClick={() => openEdit(row)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-ink transition hover:bg-slate-100"
+                        className="kopdes-btn-ghost"
                       >
-                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Pencil className="h-3 w-3" aria-hidden="true" />
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => void toggleStatus(row)}
-                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                        className={`inline-flex items-center gap-1 rounded-[2px] border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                           row.status === "AKTIF"
-                            ? "border-red-200 text-red-700 hover:bg-red-50"
-                            : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                            ? "border-[#F87171]/30 text-[#FCA5A5] hover:bg-[#EF4444]/12"
+                            : "border-[#4ADE80]/30 text-[#86EFAC] hover:bg-[#22C55E]/12"
                         }`}
                       >
-                        <Power className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Power className="h-3 w-3" aria-hidden="true" />
                         {row.status === "AKTIF" ? "Nonaktifkan" : "Aktifkan"}
                       </button>
                     </div>
@@ -409,19 +405,18 @@ export default function AdminKopdesPage() {
         </table>
       </TableRegion>
 
-      {/* Pagination */}
-      {pagination.total_pages > 1 ? (
-        <div className="mt-4 flex items-center justify-between text-xs text-muted">
-          <span className="tabular-nums">
-            Total {pagination.total} Kopdes · Halaman {pagination.page} dari{" "}
-            {pagination.total_pages}
-          </span>
+      <div className="mt-4 flex items-center justify-between text-xs text-muted">
+        <span className="font-mono tabular-nums">
+          Total {pagination.total} Kopdes
+          {pagination.total_pages > 1 ? ` · Hal. ${pagination.page}/${pagination.total_pages}` : ""}
+        </span>
+        {pagination.total_pages > 1 ? (
           <div className="flex items-center gap-2">
             <button
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => p - 1)}
-              className="rounded-lg border border-line bg-card px-3 py-1.5 font-semibold text-ink disabled:opacity-40"
+              className="kopdes-btn-ghost"
             >
               Sebelumnya
             </button>
@@ -429,26 +424,26 @@ export default function AdminKopdesPage() {
               type="button"
               disabled={page >= pagination.total_pages}
               onClick={() => setPage((p) => p + 1)}
-              className="rounded-lg border border-line bg-card px-3 py-1.5 font-semibold text-ink disabled:opacity-40"
+              className="kopdes-btn-ghost"
             >
               Berikutnya
             </button>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
 
       {/* Modal Tambah / Edit Kopdes */}
       <ModalDialog
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? `Edit ${editing.nama}` : "Tambah Kopdes Baru"}
-        description="Kode Kopdes digunakan dalam format nomor transaksi POS (BR-16) dan tidak dapat diubah setelah dibuat."
+        title={editing ? `Edit ${editing.kode}` : "Tambah Kopdes Baru"}
+        description="Kode Kopdes digunakan dalam format nomor transaksi offline POS (BR-16) dan tidak dapat diubah setelah dibuat."
         maxWidthClass="max-w-2xl"
       >
         {formError ? (
           <div
             role="alert"
-            className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+            className="mb-4 rounded-[2px] border border-[#F87171]/35 bg-[#EF4444]/12 px-3.5 py-2.5 text-xs text-[#FECACA]"
           >
             {formError}
           </div>
@@ -456,7 +451,7 @@ export default function AdminKopdesPage() {
 
         <form onSubmit={handleSave} className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label htmlFor="k-nama" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="k-nama" className={LABEL_CLS}>
               Nama Resmi Kopdes *
             </label>
             <input
@@ -476,12 +471,12 @@ export default function AdminKopdesPage() {
               className="kopdes-input"
             />
             {fieldErrors.nama ? (
-              <p className="mt-1 text-xs text-red-700">{fieldErrors.nama}</p>
+              <p className="mt-1 text-xs text-[#F87171]">{fieldErrors.nama}</p>
             ) : null}
           </div>
 
           <div>
-            <label htmlFor="k-kode" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="k-kode" className={LABEL_CLS}>
               Kode Unik (BR-16) *
             </label>
             <input
@@ -501,12 +496,12 @@ export default function AdminKopdesPage() {
               className="kopdes-input font-mono uppercase"
             />
             {fieldErrors.kode ? (
-              <p className="mt-1 text-xs text-red-700">{fieldErrors.kode}</p>
+              <p className="mt-1 text-xs text-[#F87171]">{fieldErrors.kode}</p>
             ) : null}
           </div>
 
           <div>
-            <label htmlFor="k-slug" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="k-slug" className={LABEL_CLS}>
               Slug URL Publik *
             </label>
             <input
@@ -520,12 +515,12 @@ export default function AdminKopdesPage() {
               className="kopdes-input font-mono"
             />
             {fieldErrors.slug ? (
-              <p className="mt-1 text-xs text-red-700">{fieldErrors.slug}</p>
+              <p className="mt-1 text-xs text-[#F87171]">{fieldErrors.slug}</p>
             ) : null}
           </div>
 
           <div>
-            <label htmlFor="k-prov" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="k-prov" className={LABEL_CLS}>
               Provinsi *
             </label>
             <select
@@ -547,7 +542,7 @@ export default function AdminKopdesPage() {
           </div>
 
           <div>
-            <label htmlFor="k-kab" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="k-kab" className={LABEL_CLS}>
               Kabupaten / Kota *
             </label>
             <select
@@ -566,12 +561,12 @@ export default function AdminKopdesPage() {
               ))}
             </select>
             {fieldErrors.kab_kota_kode ? (
-              <p className="mt-1 text-xs text-red-700">{fieldErrors.kab_kota_kode}</p>
+              <p className="mt-1 text-xs text-[#F87171]">{fieldErrors.kab_kota_kode}</p>
             ) : null}
           </div>
 
           <div>
-            <label htmlFor="k-kec" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="k-kec" className={LABEL_CLS}>
               Kecamatan *
             </label>
             <input
@@ -584,7 +579,7 @@ export default function AdminKopdesPage() {
           </div>
 
           <div>
-            <label htmlFor="k-desa" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="k-desa" className={LABEL_CLS}>
               Desa / Kelurahan *
             </label>
             <input
@@ -597,7 +592,7 @@ export default function AdminKopdesPage() {
           </div>
 
           <div className="sm:col-span-2">
-            <label htmlFor="k-alamat" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="k-alamat" className={LABEL_CLS}>
               Alamat Lengkap *
             </label>
             <input
@@ -611,7 +606,7 @@ export default function AdminKopdesPage() {
           </div>
 
           <div>
-            <label htmlFor="k-tz" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="k-tz" className={LABEL_CLS}>
               Zona Waktu *
             </label>
             <select
@@ -627,7 +622,7 @@ export default function AdminKopdesPage() {
           </div>
 
           <div>
-            <label htmlFor="k-tel" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="k-tel" className={LABEL_CLS}>
               Telepon (Opsional)
             </label>
             <input
@@ -642,7 +637,7 @@ export default function AdminKopdesPage() {
           </div>
 
           <div className="sm:col-span-2">
-            <label htmlFor="k-nmid" className="mb-1 block text-xs font-semibold text-ink">
+            <label htmlFor="k-nmid" className={LABEL_CLS}>
               NMID QRIS Statis (Opsional)
             </label>
             <input
@@ -655,19 +650,11 @@ export default function AdminKopdesPage() {
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 sm:col-span-2">
-            <button
-              type="button"
-              onClick={() => setModalOpen(false)}
-              className="rounded-xl border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-slate-100"
-            >
+          <div className="flex justify-end gap-2 border-t border-white/10 pt-4 sm:col-span-2">
+            <button type="button" onClick={() => setModalOpen(false)} className="kopdes-btn-ghost">
               Batal
             </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-xl bg-brand px-5 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
-            >
+            <button type="submit" disabled={saving} className="kopdes-btn-primary">
               {saving ? "Menyimpan…" : editing ? "Simpan Perubahan" : "Simpan Kopdes"}
             </button>
           </div>

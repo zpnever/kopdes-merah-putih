@@ -27,7 +27,7 @@ export function TempPasswordModal({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Pengguna dapat menyalin manual dari kotak teks
+      // Pengguna dapat menyalin manual
     }
   };
 
@@ -39,33 +39,34 @@ export function TempPasswordModal({
       description="Salin dan berikan kepada pemilik akun secara langsung. Kata sandi ini hanya ditampilkan satu kali."
     >
       <div className="space-y-4">
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900">
+        <div className="rounded-[2px] border border-[#FBBF24]/30 bg-[#F59E0B]/10 p-3.5 text-xs leading-relaxed text-[#FDE68A]">
           <div className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#FBBF24]" aria-hidden="true" />
             <p>
-              Seluruh sesi aktif sebelumnya telah dicabut. Pengguna <strong>wajib</strong> mengganti
-              kata sandi saat login berikutnya.
+              Seluruh sesi aktif sebelumnya telah dicabut secara instan. Pengguna{" "}
+              <strong className="text-white">wajib</strong> mengganti kata sandi saat login
+              berikutnya.
             </p>
           </div>
         </div>
 
-        <div className="space-y-2 rounded-xl border border-line bg-slate-50 p-4">
-          <div className="text-xs font-medium text-muted">Username</div>
-          <div className="font-mono text-sm font-semibold text-ink">{username}</div>
+        <div className="space-y-2.5 rounded-[2px] border border-white/10 bg-[#0c1218] p-4">
+          <div className="text-[10px] font-bold tracking-[0.14em] text-muted uppercase">
+            Username
+          </div>
+          <div className="font-mono text-sm font-semibold text-white">@{username}</div>
 
-          <div className="pt-2 text-xs font-medium text-muted">Kata Sandi Sementara</div>
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-white px-3.5 py-2.5">
-            <code className="select-all font-mono text-base font-bold tracking-wider text-brand">
+          <div className="pt-2 text-[10px] font-bold tracking-[0.14em] text-muted uppercase">
+            Kata Sandi Sementara
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-[2px] border border-white/14 bg-card px-3.5 py-2.5">
+            <code className="select-all font-mono text-base font-bold tracking-[0.14em] text-[#FCA5A5]">
               {temporaryPassword}
             </code>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-slate-50 px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            >
+            <button type="button" onClick={handleCopy} className="kopdes-btn-ghost shrink-0">
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-[#16A34A]" aria-hidden="true" />
+                  <Check className="h-3.5 w-3.5 text-[#4ADE80]" aria-hidden="true" />
                   Tersalin
                 </>
               ) : (
@@ -79,11 +80,7 @@ export function TempPasswordModal({
         </div>
 
         <div className="flex justify-end pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex items-center justify-center rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-          >
+          <button type="button" onClick={onClose} className="kopdes-btn-primary">
             Saya Sudah Menyalin
           </button>
         </div>

@@ -1,19 +1,52 @@
-/* Token desain global Kopdes Merah Putih — docs/UI_SCREENS.md §1 */
+/* Token desain global Kopdes Merah Putih — Dark Cinematic Editorial (Referensi _ (32).jpeg)
+ * Rujukan: docs/UI_SCREENS.md §1
+ * Catatan: Token POS Tablet Android (light high-contrast) tetap terpisah pada apps/pos-mobile.
+ */
 :root {
-  --brand-primary: #c81e1e;
-  --brand-primary-hover: #991b1b;
-  --brand-soft: #fef2f2;
-  --surface-bg: #f8fafc;
-  --surface-card: #ffffff;
-  --border-default: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --status-success: #16a34a;
-  --status-success-bg: #dcfce7;
-  --status-warning: #d97706;
-  --status-warning-bg: #fef3c7;
-  --status-danger: #dc2626;
-  --status-danger-bg: #fee2e2;
-  --status-info: #1d4ed8;
-  --status-info-bg: #dbeafe;
+  color-scheme: dark;
+
+  /* Kanvas & Permukaan (Deep Charcoal-Slate) */
+  --bg-void: #090d12;
+  --surface-bg: #0e141a;
+  --surface-card: #141c24;
+  --surface-elevated: #1a242f;
+  --surface-glass: rgba(14, 20, 26, 0.76);
+
+  /* Garis Hairline */
+  --border-default: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-solid: #232e3a;
+
+  /* Aksen Tunggal Merah Putih (Vermilion-Crimson) */
+  --brand-primary: #dc2f24;
+  --brand-primary-hover: #b91c1c;
+  --brand-glow: rgba(220, 47, 36, 0.35);
+  --brand-soft: rgba(220, 47, 36, 0.14);
+
+  /* Teks (WCAG AA >= 4.5:1 di atas #0E141A / #141C24) */
+  --text-primary: #f5f7fa;
+  --text-secondary: #9aa7b8;
+  --text-subtle: #64748b;
+
+  /* Status Semantik (Dark-tuned, kontras tinggi tanpa neon berlebihan) */
+  --status-success: #4ade80;
+  --status-success-bg: rgba(34, 197, 94, 0.12);
+  --status-success-border: rgba(74, 222, 128, 0.28);
+
+  --status-warning: #fbbf24;
+  --status-warning-bg: rgba(245, 158, 11, 0.12);
+  --status-warning-border: rgba(251, 191, 36, 0.28);
+
+  --status-danger: #f87171;
+  --status-danger-bg: rgba(239, 68, 68, 0.12);
+  --status-danger-border: rgba(248, 113, 113, 0.28);
+
+  --status-info: #60a5fa;
+  --status-info-bg: rgba(59, 130, 246, 0.12);
+  --status-info-border: rgba(96, 165, 250, 0.28);
+
+  /* Geometri Tajam Editorial */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
 }
