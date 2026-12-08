@@ -31,11 +31,10 @@ import {
   Text,
   TextInput,
   View,
-  useWindowDimensions,
 } from "react-native";
 import { formatQty } from "../components/Common";
 import { TopBar } from "../components/TopBar";
-import { POS_CATEGORIES, POS_CONFIG } from "../config";
+import { POS_CATEGORIES } from "../config";
 import type { AttachedPhotoInput } from "../db/repository";
 import { usePos } from "../state/PosContext";
 import { compressAndPersistNotaPhoto } from "../sync/imageCompress";
@@ -71,16 +70,13 @@ export function ReceivingCreateScreen() {
     kopdesProfile,
     session,
     diskStatus,
-    sidebarCollapsed,
     createPembelian,
     navigate,
     showToast,
   } = usePos();
 
-  const { width: windowWidth } = useWindowDimensions();
-  const sidebarW = sidebarCollapsed ? POS_CONFIG.railWidthDp : POS_CONFIG.sidebarWidthDp;
-  const leftPaneWidth = Math.max(360, (windowWidth - sidebarW) * 0.63 - 32);
-  const isWideLedger = leftPaneWidth >= 610;
+  const [ledgerWidth, setLedgerWidth] = useState(0);
+  const isWideLedger = ledgerWidth >= 640;
 
   const [selectedPemasokId, setSelectedPemasokId] = useState<string>(pemasokList[0]?.id ?? "");
   const [supplierModalOpen, setSupplierModalOpen] = useState(false);
@@ -307,871 +303,909 @@ export function ReceivingCreateScreen() {
 
       <View className="flex-1 flex-row">
         {/* Kiri 63%: Info Pemasok (Dropdown) + Unified Ledger Barang Diterima */}
-        <ScrollView
-          style={{ width: "63%" }}
-          className="flex-1 p-4"
-          contentContainerStyle={{ gap: 12, paddingBottom: 28 }}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View className="flex-row items-center justify-between gap-2">
-            <Pressable
-              onPress={() => navigate("POS-07")}
-              style={{ minHeight: 36 }}
-              className="flex-row items-center gap-1.5 self-start px-3.5 py-1.5 rounded-full bg-surface-card border border-surface-border active:bg-surface-elevated"
-            >
-              <ArrowLeft size={14} color={POS_COLORS.ink} />
-              <Text className="text-xs font-sans-semibold text-ink">
-                Kembali ke Daftar Penerimaan
-              </Text>
-            </Pressable>
-            <Text className="text-[10px] font-mono text-ink-muted">
-              Penambahan pemasok baru oleh Pengurus
-            </Text>
-          </View>
-
-          {/* Kartu 1: Dropdown Pemasok Terdaftar + No. Nota tersusun vertikal (kolom) */}
-          <View
-            style={SOFT_CARD_SHADOW}
-            className="bg-surface-card border border-surface-border rounded-2xl p-4 gap-3"
+        <View style={{ flex: 63, minWidth: 0 }}>
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 28 }}
+            keyboardShouldPersistTaps="handled"
           >
-            <View className="gap-3">
-              {/* Dropdown Pemasok Terdaftar */}
-              <View className="gap-1.5">
+            <View className="flex-row items-center justify-between gap-2">
+              <Pressable
+                onPress={() => navigate("POS-07")}
+                style={{ minHeight: 36 }}
+                className="flex-row items-center gap-1.5 self-start px-3.5 py-1.5 rounded-full bg-surface-card border border-surface-border active:bg-surface-elevated"
+              >
+                <ArrowLeft size={14} color={POS_COLORS.ink} />
                 <Text className="text-xs font-sans-semibold text-ink">
-                  Pemasok Terdaftar <Text className="text-brand">*</Text>
+                  Kembali ke Daftar Penerimaan
                 </Text>
-                <Pressable
-                  onPress={() => {
-                    setSupplierQuery("");
-                    setSupplierModalOpen(true);
-                  }}
-                  style={{
-                    minHeight: 50,
-                    paddingHorizontal: 14,
-                    paddingVertical: 8,
-                    borderRadius: 12,
-                    borderWidth: 1,
-                    borderColor: POS_COLORS.borderStrong,
-                    backgroundColor: POS_COLORS.bg,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 8,
-                  }}
-                >
-                  {selectedPemasok ? (
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+              </Pressable>
+              <Text className="text-[10px] font-mono text-ink-muted">
+                Penambahan pemasok baru oleh Pengurus
+              </Text>
+            </View>
+
+            {/* Kartu 1: Dropdown Pemasok Terdaftar + No. Nota tersusun vertikal (kolom) */}
+            <View
+              style={SOFT_CARD_SHADOW}
+              className="bg-surface-card border border-surface-border rounded-2xl p-4 gap-3"
+            >
+              <View className="gap-3">
+                {/* Dropdown Pemasok Terdaftar */}
+                <View className="gap-1.5">
+                  <Text className="text-xs font-sans-semibold text-ink">
+                    Pemasok Terdaftar <Text className="text-brand">*</Text>
+                  </Text>
+                  <Pressable
+                    onPress={() => {
+                      setSupplierQuery("");
+                      setSupplierModalOpen(true);
+                    }}
+                    style={{
+                      minHeight: 50,
+                      paddingHorizontal: 14,
+                      paddingVertical: 8,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: POS_COLORS.borderStrong,
+                      backgroundColor: POS_COLORS.bg,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 8,
+                    }}
+                  >
+                    {selectedPemasok ? (
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                          <Text
+                            numberOfLines={1}
+                            style={{
+                              fontFamily: POS_FONTS.sansSemiBold,
+                              fontSize: 13,
+                              color: POS_COLORS.ink,
+                              flexShrink: 1,
+                            }}
+                          >
+                            {selectedPemasok.nama}
+                          </Text>
+                          {selectedPemasok.terverifikasi && (
+                            <BadgeCheck size={14} color={POS_COLORS.success} />
+                          )}
+                        </View>
                         <Text
                           numberOfLines={1}
                           style={{
-                            fontFamily: POS_FONTS.sansSemiBold,
-                            fontSize: 13,
-                            color: POS_COLORS.ink,
-                            flexShrink: 1,
+                            fontFamily: POS_FONTS.monoMedium,
+                            fontSize: 10,
+                            color: POS_COLORS.inkMuted,
+                            marginTop: 2,
                           }}
                         >
-                          {selectedPemasok.nama}
+                          {selectedPemasok.kode}
+                          {selectedPemasok.kontak ? ` • ${selectedPemasok.kontak}` : ""}
                         </Text>
-                        {selectedPemasok.terverifikasi && (
-                          <BadgeCheck size={14} color={POS_COLORS.success} />
-                        )}
                       </View>
-                      <Text
-                        numberOfLines={1}
-                        style={{
-                          fontFamily: POS_FONTS.monoMedium,
-                          fontSize: 10,
-                          color: POS_COLORS.inkMuted,
-                          marginTop: 2,
-                        }}
-                      >
-                        {selectedPemasok.kode}
-                        {selectedPemasok.kontak ? ` • ${selectedPemasok.kontak}` : ""}
+                    ) : (
+                      <Text className="text-sm font-sans text-ink-muted flex-1">
+                        Pilih pemasok terdaftar...
                       </Text>
-                    </View>
-                  ) : (
-                    <Text className="text-sm font-sans text-ink-muted flex-1">
-                      Pilih pemasok terdaftar...
-                    </Text>
-                  )}
-                  <ChevronDown size={17} color={POS_COLORS.inkSecondary} />
-                </Pressable>
-              </View>
-
-              {/* Input No. Nota / Surat Jalan */}
-              <View className="gap-1.5">
-                <Text className="text-xs font-sans-semibold text-ink">No. Nota / Surat Jalan</Text>
-                <TextInput
-                  value={nomorNota}
-                  onChangeText={setNomorNota}
-                  autoCapitalize="characters"
-                  placeholder={buildNotaPlaceholder(selectedPemasok?.kode)}
-                  placeholderTextColor={POS_COLORS.inkMuted}
-                  style={{
-                    minHeight: 46,
-                    paddingHorizontal: 14,
-                    borderRadius: 12,
-                    borderWidth: 1,
-                    borderColor: POS_COLORS.borderStrong,
-                    backgroundColor: POS_COLORS.bg,
-                    fontFamily: POS_FONTS.monoMedium,
-                    fontSize: 12,
-                    color: POS_COLORS.ink,
-                  }}
-                />
-              </View>
-            </View>
-
-            {selectedPemasok && (
-              <View className="flex-row items-center justify-between flex-wrap gap-2 pt-2 border-t border-surface-hairline">
-                <View className="flex-row items-center gap-2 flex-wrap">
-                  <View className="px-2.5 py-0.5 rounded-full bg-surface-elevated border border-surface-border">
-                    <Text className="text-[10px] font-mono-semibold text-ink-secondary">
-                      KODE: {selectedPemasok.kode}
-                    </Text>
-                  </View>
-                  {selectedPemasok.terverifikasi && (
-                    <View className="flex-row items-center gap-1 px-2.5 py-0.5 rounded-full bg-status-success-bg border border-status-success-border">
-                      <BadgeCheck size={11} color={POS_COLORS.success} />
-                      <Text className="text-[10px] font-sans-semibold text-status-success">
-                        Mitra Terverifikasi
-                      </Text>
-                    </View>
-                  )}
-                </View>
-                {selectedPemasok.alamat && (
-                  <Text
-                    numberOfLines={1}
-                    className="text-[10px] font-sans text-ink-muted flex-shrink"
-                  >
-                    {selectedPemasok.alamat}
-                  </Text>
-                )}
-              </View>
-            )}
-          </View>
-
-          {/* Kartu 2: Unified Ledger Barang Diterima + Search Autocomplete + Modal Katalog */}
-          <View
-            style={SOFT_CARD_SHADOW}
-            className="bg-surface-card border border-surface-border rounded-2xl overflow-hidden"
-          >
-            {/* Header Ledger */}
-            <View className="px-4 py-3 bg-surface-card border-b border-surface-hairline flex-row items-center justify-between gap-2.5">
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text
-                  numberOfLines={1}
-                  className="text-lg font-display-semibold text-ink leading-6"
-                >
-                  Item diterima
-                </Text>
-                <Text numberOfLines={1} className="text-[10px] font-mono text-ink-muted mt-0.5">
-                  {summary.totalSku} SKU • {formatQty(summary.totalUnits)} unit
-                </Text>
-              </View>
-
-              <Pressable
-                onPress={() => {
-                  setCatalogQuery("");
-                  setCatalogCategory("Semua");
-                  setCatalogModalOpen(true);
-                }}
-                style={{
-                  height: 36,
-                  paddingHorizontal: 13,
-                  borderRadius: 999,
-                  borderWidth: 1,
-                  borderColor: lines.length === 0 ? POS_COLORS.ink : POS_COLORS.borderStrong,
-                  backgroundColor: lines.length === 0 ? POS_COLORS.ink : POS_COLORS.elevated,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 6,
-                  flexShrink: 0,
-                }}
-                className="active:opacity-80"
-              >
-                <LayoutGrid
-                  size={13}
-                  color={lines.length === 0 ? POS_COLORS.inkCream : POS_COLORS.ink}
-                />
-                <Text
-                  numberOfLines={1}
-                  textBreakStrategy="simple"
-                  style={{
-                    fontFamily: POS_FONTS.sansSemiBold,
-                    fontSize: 12,
-                    lineHeight: 16,
-                    includeFontPadding: false,
-                    color: lines.length === 0 ? POS_COLORS.inkCream : POS_COLORS.ink,
-                  }}
-                >
-                  Pilih Katalog ({barangList.length})
-                </Text>
-              </Pressable>
-            </View>
-
-            {/* Bar Pencarian Cepat / Autocomplete */}
-            <View className="px-4 py-3 bg-surface-bg/50 border-b border-surface-border gap-2">
-              <View
-                style={{ minHeight: 42 }}
-                className="flex-row items-center border border-surface-strong rounded-xl px-3 gap-2 bg-surface-card"
-              >
-                <Search size={15} color={POS_COLORS.inkMuted} />
-                <TextInput
-                  value={searchItem}
-                  onChangeText={setSearchItem}
-                  onSubmitEditing={handleSearchSubmit}
-                  returnKeyType="done"
-                  placeholder="Ketik nama barang, kode SKU, atau scan barcode untuk tambah cepat..."
-                  placeholderTextColor={POS_COLORS.inkMuted}
-                  className="flex-1 text-xs font-sans text-ink"
-                />
-                {searchItem.length > 0 && (
-                  <Pressable onPress={() => setSearchItem("")} className="p-1">
-                    <X size={14} color={POS_COLORS.inkMuted} />
+                    )}
+                    <ChevronDown size={17} color={POS_COLORS.inkSecondary} />
                   </Pressable>
-                )}
+                </View>
+
+                {/* Input No. Nota / Surat Jalan */}
+                <View className="gap-1.5">
+                  <Text className="text-xs font-sans-semibold text-ink">
+                    No. Nota / Surat Jalan
+                  </Text>
+                  <TextInput
+                    value={nomorNota}
+                    onChangeText={setNomorNota}
+                    autoCapitalize="characters"
+                    placeholder={buildNotaPlaceholder(selectedPemasok?.kode)}
+                    placeholderTextColor={POS_COLORS.inkMuted}
+                    style={{
+                      minHeight: 46,
+                      paddingHorizontal: 14,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: POS_COLORS.borderStrong,
+                      backgroundColor: POS_COLORS.bg,
+                      fontFamily: POS_FONTS.monoMedium,
+                      fontSize: 12,
+                      color: POS_COLORS.ink,
+                    }}
+                  />
+                </View>
               </View>
 
-              {/* Dropdown hasil pencarian instan — hanya tampil saat sedang mengetik */}
-              {searchItem.trim().length > 0 && (
-                <View className="rounded-xl border border-surface-strong bg-surface-card overflow-hidden">
-                  {searchResults.length === 0 ? (
-                    <View className="px-3.5 py-3 items-center">
-                      <Text className="text-xs font-sans text-ink-muted">
-                        Barang "{searchItem.trim()}" tidak ditemukan di katalog master.
+              {selectedPemasok && (
+                <View className="flex-row items-center justify-between flex-wrap gap-2 pt-2 border-t border-surface-hairline">
+                  <View className="flex-row items-center gap-2 flex-wrap">
+                    <View className="px-2.5 py-0.5 rounded-full bg-surface-elevated border border-surface-border">
+                      <Text className="text-[10px] font-mono-semibold text-ink-secondary">
+                        KODE: {selectedPemasok.kode}
                       </Text>
                     </View>
-                  ) : (
-                    searchResults.map((b, idx) => {
-                      const inQty = qtyByBarangId.get(b.id) ?? 0;
-                      return (
-                        <Pressable
-                          key={b.id}
-                          onPress={() => addLine(b, true)}
-                          style={{
-                            minHeight: 46,
-                            borderTopWidth: idx === 0 ? 0 : 1,
-                            borderTopColor: POS_COLORS.hairline,
-                          }}
-                          className="px-3.5 py-2 flex-row items-center justify-between gap-2 active:bg-surface-elevated"
-                        >
-                          <View style={{ flex: 1, minWidth: 0 }}>
-                            <View className="flex-row items-center gap-1.5">
-                              <Text
-                                numberOfLines={1}
-                                className="text-xs font-sans-semibold text-ink flex-shrink"
-                              >
-                                {b.nama}
-                              </Text>
-                              <View className="px-1.5 py-0.5 rounded bg-surface-elevated">
-                                <Text className="text-[9px] font-mono-medium text-ink-secondary">
-                                  {b.kodeSku}
-                                </Text>
-                              </View>
-                            </View>
-                            <Text className="text-[10px] font-mono text-ink-muted mt-0.5">
-                              Stok {formatQty(b.stokSaldoLokal)} {b.satuan} • Beli terakhir{" "}
-                              {formatRupiah(b.hargaBeli)}
-                            </Text>
-                          </View>
-
-                          <View
-                            className={`px-2.5 py-1 rounded-full flex-row items-center gap-1 border ${
-                              inQty > 0
-                                ? "bg-brand-soft border-brand-border"
-                                : "bg-surface-elevated border-surface-strong"
-                            }`}
-                          >
-                            <Plus size={11} color={inQty > 0 ? POS_COLORS.brand : POS_COLORS.ink} />
-                            <Text
-                              className={`text-[10px] font-mono-semibold ${
-                                inQty > 0 ? "text-brand" : "text-ink"
-                              }`}
-                            >
-                              {inQty > 0 ? `+1 (×${formatQty(inQty)})` : "Tambah"}
-                            </Text>
-                          </View>
-                        </Pressable>
-                      );
-                    })
+                    {selectedPemasok.terverifikasi && (
+                      <View className="flex-row items-center gap-1 px-2.5 py-0.5 rounded-full bg-status-success-bg border border-status-success-border">
+                        <BadgeCheck size={11} color={POS_COLORS.success} />
+                        <Text className="text-[10px] font-sans-semibold text-status-success">
+                          Mitra Terverifikasi
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                  {selectedPemasok.alamat && (
+                    <Text
+                      numberOfLines={1}
+                      className="text-[10px] font-sans text-ink-muted flex-shrink"
+                    >
+                      {selectedPemasok.alamat}
+                    </Text>
                   )}
                 </View>
               )}
             </View>
 
-            {/* Isi Tabel Ledger Item Diterima */}
-            {lines.length === 0 ? (
-              <View className="py-10 px-6 items-center gap-2.5">
-                <View className="w-12 h-12 rounded-2xl bg-surface-elevated border border-surface-border items-center justify-center">
-                  <Package size={22} color={POS_COLORS.inkMuted} />
+            {/* Kartu 2: Unified Ledger Barang Diterima + Search Autocomplete + Modal Katalog */}
+            <View
+              style={SOFT_CARD_SHADOW}
+              onLayout={(e) => {
+                const nextWidth = Math.round(e.nativeEvent.layout.width);
+                if (nextWidth > 0 && nextWidth !== ledgerWidth) {
+                  setLedgerWidth(nextWidth);
+                }
+              }}
+              className="bg-surface-card border border-surface-border rounded-2xl overflow-hidden"
+            >
+              {/* Header Ledger */}
+              <View className="px-4 py-3 bg-surface-card border-b border-surface-hairline flex-row items-center justify-between gap-2.5">
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text
+                    numberOfLines={1}
+                    className="text-lg font-display-semibold text-ink leading-6"
+                  >
+                    Item diterima
+                  </Text>
+                  <Text numberOfLines={1} className="text-[10px] font-mono text-ink-muted mt-0.5">
+                    {summary.totalSku} SKU • {formatQty(summary.totalUnits)} unit
+                  </Text>
                 </View>
-                <Text className="text-base font-display-semibold text-ink">
-                  Belum ada barang di daftar nota
-                </Text>
-                <Text className="text-xs font-sans text-ink-secondary text-center max-w-xs leading-4">
-                  Ketik nama atau SKU di kolom pencarian di atas, atau buka katalog untuk memilih
-                  beberapa barang sekaligus.
-                </Text>
+
                 <Pressable
                   onPress={() => {
                     setCatalogQuery("");
                     setCatalogCategory("Semua");
                     setCatalogModalOpen(true);
                   }}
-                  style={{ minHeight: 40 }}
-                  className="mt-1 px-4 rounded-full bg-surface-elevated border border-surface-strong flex-row items-center gap-1.5 active:bg-surface-void"
+                  style={{
+                    height: 36,
+                    paddingHorizontal: 13,
+                    borderRadius: 999,
+                    borderWidth: 1,
+                    borderColor: lines.length === 0 ? POS_COLORS.ink : POS_COLORS.borderStrong,
+                    backgroundColor: lines.length === 0 ? POS_COLORS.ink : POS_COLORS.elevated,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6,
+                    flexShrink: 0,
+                  }}
+                  className="active:opacity-80"
                 >
-                  <Plus size={14} color={POS_COLORS.ink} />
-                  <Text className="text-xs font-sans-semibold text-ink">Buka Katalog Master</Text>
+                  <LayoutGrid
+                    size={13}
+                    color={lines.length === 0 ? POS_COLORS.inkCream : POS_COLORS.ink}
+                  />
+                  <Text
+                    numberOfLines={1}
+                    textBreakStrategy="simple"
+                    style={{
+                      fontFamily: POS_FONTS.sansSemiBold,
+                      fontSize: 12,
+                      lineHeight: 16,
+                      includeFontPadding: false,
+                      color: lines.length === 0 ? POS_COLORS.inkCream : POS_COLORS.ink,
+                    }}
+                  >
+                    Pilih Katalog ({barangList.length})
+                  </Text>
                 </Pressable>
               </View>
-            ) : (
-              <View>
-                {/* Header kolom untuk layar lebar */}
-                {isWideLedger && (
-                  <View className="flex-row items-center gap-2.5 px-4 py-2 bg-surface-elevated border-b border-surface-border">
-                    <Text className="flex-1 text-[10px] font-mono-semibold uppercase tracking-wider text-ink-muted">
-                      Barang & Stok
-                    </Text>
-                    <Text
-                      style={{ width: 112 }}
-                      className="text-[10px] font-mono-semibold uppercase tracking-wider text-ink-muted text-center"
-                    >
-                      Jumlah
-                    </Text>
-                    <Text
-                      style={{ width: 128 }}
-                      className="text-[10px] font-mono-semibold uppercase tracking-wider text-ink-muted text-right"
-                    >
-                      Harga Beli
-                    </Text>
-                    <Text
-                      style={{ width: 98 }}
-                      className="text-[10px] font-mono-semibold uppercase tracking-wider text-ink-muted text-right"
-                    >
-                      Subtotal
-                    </Text>
-                    <View style={{ width: 32 }} />
-                  </View>
-                )}
 
-                {lines.map((line, idx) => {
-                  const stokBaru =
-                    Math.round((line.barang.stokSaldoLokal + line.jumlah) * 1000) / 1000;
-                  const subtotal = Math.round(line.jumlah * line.hargaBeliSatuan);
-                  const delta = line.hargaBeliSatuan - line.barang.hargaBeli;
-                  const margin = cekMarginTipis({
-                    hargaBeliBaru: line.hargaBeliSatuan,
-                    hargaJualSaatIni: line.barang.hargaJual,
-                  });
+              {/* Bar Pencarian Cepat / Autocomplete */}
+              <View className="px-4 py-3 bg-surface-bg/50 border-b border-surface-border gap-2">
+                <View
+                  style={{ minHeight: 42 }}
+                  className="flex-row items-center border border-surface-strong rounded-xl px-3 gap-2 bg-surface-card"
+                >
+                  <Search size={15} color={POS_COLORS.inkMuted} />
+                  <TextInput
+                    value={searchItem}
+                    onChangeText={setSearchItem}
+                    onSubmitEditing={handleSearchSubmit}
+                    returnKeyType="done"
+                    placeholder="Ketik nama barang, kode SKU, atau scan barcode untuk tambah cepat..."
+                    placeholderTextColor={POS_COLORS.inkMuted}
+                    className="flex-1 text-xs font-sans text-ink"
+                  />
+                  {searchItem.length > 0 && (
+                    <Pressable onPress={() => setSearchItem("")} className="p-1">
+                      <X size={14} color={POS_COLORS.inkMuted} />
+                    </Pressable>
+                  )}
+                </View>
 
-                  const stepperEl = (
-                    <View
-                      style={{
-                        width: 112,
-                        height: 36,
-                        borderRadius: 10,
-                        borderWidth: 1,
-                        borderColor: POS_COLORS.borderStrong,
-                        backgroundColor: POS_COLORS.card,
-                        flexDirection: "row",
-                        alignItems: "center",
-                        padding: 2,
-                      }}
-                    >
-                      <Pressable
-                        onPress={() => updateLineQty(line.barang.id, line.jumlah - 1)}
-                        style={{
-                          width: 30,
-                          height: 30,
-                          borderRadius: 7,
-                          backgroundColor: POS_COLORS.elevated,
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        <Minus size={13} color={POS_COLORS.ink} />
-                      </Pressable>
-                      <TextInput
-                        value={String(line.jumlah)}
-                        onChangeText={(t) => {
-                          const num = Number(t.replace(",", "."));
-                          if (!Number.isNaN(num)) updateLineQty(line.barang.id, num);
-                        }}
-                        keyboardType="decimal-pad"
-                        style={{
-                          flex: 1,
-                          textAlign: "center",
-                          fontFamily: POS_FONTS.monoSemiBold,
-                          fontSize: 12,
-                          color: POS_COLORS.ink,
-                          paddingVertical: 0,
-                        }}
-                      />
-                      <Pressable
-                        onPress={() => updateLineQty(line.barang.id, line.jumlah + 1)}
-                        style={{
-                          width: 30,
-                          height: 30,
-                          borderRadius: 7,
-                          backgroundColor: POS_COLORS.ink,
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        <Plus size={13} color={POS_COLORS.inkCream} />
-                      </Pressable>
-                    </View>
-                  );
-
-                  const priceInputEl = (
-                    <View
-                      style={{
-                        height: 36,
-                        borderRadius: 10,
-                        borderWidth: 1,
-                        borderColor: POS_COLORS.borderStrong,
-                        backgroundColor: POS_COLORS.card,
-                        flexDirection: "row",
-                        alignItems: "center",
-                        paddingHorizontal: 9,
-                        gap: 4,
-                      }}
-                    >
-                      <Text
-                        style={{
-                          fontFamily: POS_FONTS.mono,
-                          fontSize: 11,
-                          color: POS_COLORS.inkMuted,
-                        }}
-                      >
-                        Rp
-                      </Text>
-                      <TextInput
-                        value={String(line.hargaBeliSatuan)}
-                        onChangeText={(t) =>
-                          updateLinePrice(line.barang.id, Number(t.replace(/[^0-9]/g, "")) || 0)
-                        }
-                        keyboardType="numeric"
-                        style={{
-                          flex: 1,
-                          textAlign: "right",
-                          fontFamily: POS_FONTS.monoSemiBold,
-                          fontSize: 12,
-                          color: POS_COLORS.ink,
-                          paddingVertical: 0,
-                        }}
-                      />
-                    </View>
-                  );
-
-                  return (
-                    <View
-                      key={line.barang.id}
-                      style={{
-                        borderTopWidth: idx === 0 ? 0 : 1,
-                        borderTopColor: POS_COLORS.hairline,
-                        backgroundColor: margin.isMarginTipis
-                          ? "rgba(247, 236, 217, 0.5)"
-                          : idx % 2 === 1
-                            ? "rgba(245, 240, 229, 0.35)"
-                            : POS_COLORS.card,
-                      }}
-                      className="px-4 py-3 gap-2"
-                    >
-                      {isWideLedger ? (
-                        <View className="flex-row items-center gap-2.5">
-                          <View style={{ flex: 1, minWidth: 0 }}>
-                            <Text
-                              numberOfLines={1}
-                              className="text-[13px] font-sans-semibold text-ink"
-                            >
-                              {line.barang.nama}
-                            </Text>
-                            <View className="flex-row items-center gap-1.5 mt-1 flex-wrap">
-                              <View className="px-1.5 py-0.5 rounded bg-surface-elevated border border-surface-hairline">
-                                <Text className="text-[9px] font-mono-medium text-ink-secondary">
-                                  {line.barang.kodeSku}
+                {/* Dropdown hasil pencarian instan — hanya tampil saat sedang mengetik */}
+                {searchItem.trim().length > 0 && (
+                  <View className="rounded-xl border border-surface-strong bg-surface-card overflow-hidden">
+                    {searchResults.length === 0 ? (
+                      <View className="px-3.5 py-3 items-center">
+                        <Text className="text-xs font-sans text-ink-muted">
+                          Barang "{searchItem.trim()}" tidak ditemukan di katalog master.
+                        </Text>
+                      </View>
+                    ) : (
+                      searchResults.map((b, idx) => {
+                        const inQty = qtyByBarangId.get(b.id) ?? 0;
+                        return (
+                          <Pressable
+                            key={b.id}
+                            onPress={() => addLine(b, true)}
+                            style={{
+                              minHeight: 46,
+                              borderTopWidth: idx === 0 ? 0 : 1,
+                              borderTopColor: POS_COLORS.hairline,
+                            }}
+                            className="px-3.5 py-2 flex-row items-center justify-between gap-2 active:bg-surface-elevated"
+                          >
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                              <View className="flex-row items-center gap-1.5">
+                                <Text
+                                  numberOfLines={1}
+                                  className="text-xs font-sans-semibold text-ink flex-shrink"
+                                >
+                                  {b.nama}
                                 </Text>
+                                <View className="px-1.5 py-0.5 rounded bg-surface-elevated">
+                                  <Text className="text-[9px] font-mono-medium text-ink-secondary">
+                                    {b.kodeSku}
+                                  </Text>
+                                </View>
                               </View>
-                              <Text className="text-[10px] font-mono text-status-success">
-                                Stok {formatQty(line.barang.stokSaldoLokal)}→{formatQty(stokBaru)}{" "}
-                                {line.barang.satuan}
-                              </Text>
-                              <Text className="text-[10px] font-mono text-ink-muted">
-                                • Jual {formatRupiah(line.barang.hargaJual)}
+                              <Text className="text-[10px] font-mono text-ink-muted mt-0.5">
+                                Stok {formatQty(b.stokSaldoLokal)} {b.satuan} • Beli terakhir{" "}
+                                {formatRupiah(b.hargaBeli)}
                               </Text>
                             </View>
-                          </View>
 
-                          <View style={{ width: 112, alignItems: "center" }}>
-                            {stepperEl}
-                            <Text className="text-[9px] font-mono text-ink-muted mt-0.5">
-                              {line.barang.satuan}
-                            </Text>
-                          </View>
-
-                          <View style={{ width: 128 }}>
-                            {priceInputEl}
-                            {delta !== 0 && (
+                            <View
+                              className={`px-2.5 py-1 rounded-full flex-row items-center gap-1 border ${
+                                inQty > 0
+                                  ? "bg-brand-soft border-brand-border"
+                                  : "bg-surface-elevated border-surface-strong"
+                              }`}
+                            >
+                              <Plus
+                                size={11}
+                                color={inQty > 0 ? POS_COLORS.brand : POS_COLORS.ink}
+                              />
                               <Text
-                                className={`text-[9px] font-mono-semibold text-right mt-0.5 ${
-                                  delta > 0 ? "text-status-danger" : "text-status-success"
+                                className={`text-[10px] font-mono-semibold ${
+                                  inQty > 0 ? "text-brand" : "text-ink"
                                 }`}
                               >
-                                {delta > 0 ? "+" : ""}
-                                {formatRupiah(delta)}
+                                {inQty > 0 ? `+1 (×${formatQty(inQty)})` : "Tambah"}
                               </Text>
-                            )}
-                          </View>
+                            </View>
+                          </Pressable>
+                        );
+                      })
+                    )}
+                  </View>
+                )}
+              </View>
 
-                          <View style={{ width: 98, alignItems: "flex-end" }}>
-                            <Text className="text-[13px] font-mono-semibold text-ink">
-                              {formatRupiah(subtotal)}
-                            </Text>
-                          </View>
+              {/* Isi Tabel Ledger Item Diterima */}
+              {lines.length === 0 ? (
+                <View className="py-10 px-6 items-center gap-2.5">
+                  <View className="w-12 h-12 rounded-2xl bg-surface-elevated border border-surface-border items-center justify-center">
+                    <Package size={22} color={POS_COLORS.inkMuted} />
+                  </View>
+                  <Text className="text-base font-display-semibold text-ink">
+                    Belum ada barang di daftar nota
+                  </Text>
+                  <Text className="text-xs font-sans text-ink-secondary text-center max-w-xs leading-4">
+                    Ketik nama atau SKU di kolom pencarian di atas, atau buka katalog untuk memilih
+                    beberapa barang sekaligus.
+                  </Text>
+                  <Pressable
+                    onPress={() => {
+                      setCatalogQuery("");
+                      setCatalogCategory("Semua");
+                      setCatalogModalOpen(true);
+                    }}
+                    style={{ minHeight: 40 }}
+                    className="mt-1 px-4 rounded-full bg-surface-elevated border border-surface-strong flex-row items-center gap-1.5 active:bg-surface-void"
+                  >
+                    <Plus size={14} color={POS_COLORS.ink} />
+                    <Text className="text-xs font-sans-semibold text-ink">Buka Katalog Master</Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <View>
+                  {/* Header kolom untuk layar lebar (lebar aktual kartu >= 640dp) */}
+                  {isWideLedger && (
+                    <View className="flex-row items-center gap-2.5 px-4 py-2 bg-surface-elevated border-b border-surface-border">
+                      <Text
+                        numberOfLines={1}
+                        style={{ flex: 1, minWidth: 160 }}
+                        className="text-[10px] font-mono-semibold uppercase tracking-wider text-ink-muted"
+                      >
+                        Barang & Stok
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        style={{ width: 112, flexShrink: 0 }}
+                        className="text-[10px] font-mono-semibold uppercase tracking-wider text-ink-muted text-center"
+                      >
+                        Jumlah
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        style={{ width: 128, flexShrink: 0 }}
+                        className="text-[10px] font-mono-semibold uppercase tracking-wider text-ink-muted text-right"
+                      >
+                        Harga Beli
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        style={{ width: 98, flexShrink: 0 }}
+                        className="text-[10px] font-mono-semibold uppercase tracking-wider text-ink-muted text-right"
+                      >
+                        Subtotal
+                      </Text>
+                      <View style={{ width: 32, flexShrink: 0 }} />
+                    </View>
+                  )}
 
-                          <View style={{ width: 32, alignItems: "flex-end" }}>
-                            <Pressable
-                              onPress={() => updateLineQty(line.barang.id, 0)}
-                              style={{ width: 30, height: 30 }}
-                              className="rounded-lg items-center justify-center active:bg-status-danger-bg"
-                            >
-                              <Trash2 size={14} color={POS_COLORS.inkMuted} />
-                            </Pressable>
-                          </View>
-                        </View>
-                      ) : (
-                        /* Layout kompak flat-ledger untuk lebar < 610dp (anti label patah/sempit) */
-                        <View className="gap-2">
-                          <View className="flex-row items-start justify-between gap-2">
-                            <View style={{ flex: 1, minWidth: 0 }}>
-                              <View className="flex-row items-center gap-1.5 flex-wrap">
-                                <Text className="text-[13px] font-sans-semibold text-ink">
-                                  {line.barang.nama}
-                                </Text>
+                  {lines.map((line, idx) => {
+                    const stokBaru =
+                      Math.round((line.barang.stokSaldoLokal + line.jumlah) * 1000) / 1000;
+                    const subtotal = Math.round(line.jumlah * line.hargaBeliSatuan);
+                    const delta = line.hargaBeliSatuan - line.barang.hargaBeli;
+                    const margin = cekMarginTipis({
+                      hargaBeliBaru: line.hargaBeliSatuan,
+                      hargaJualSaatIni: line.barang.hargaJual,
+                    });
+
+                    const stepperEl = (
+                      <View
+                        style={{
+                          width: 112,
+                          height: 36,
+                          borderRadius: 10,
+                          borderWidth: 1,
+                          borderColor: POS_COLORS.borderStrong,
+                          backgroundColor: POS_COLORS.card,
+                          flexDirection: "row",
+                          alignItems: "center",
+                          padding: 2,
+                        }}
+                      >
+                        <Pressable
+                          onPress={() => updateLineQty(line.barang.id, line.jumlah - 1)}
+                          style={{
+                            width: 30,
+                            height: 30,
+                            borderRadius: 7,
+                            backgroundColor: POS_COLORS.elevated,
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          <Minus size={13} color={POS_COLORS.ink} />
+                        </Pressable>
+                        <TextInput
+                          value={String(line.jumlah)}
+                          onChangeText={(t) => {
+                            if (t.trim() === "") return;
+                            const num = Number(t.replace(",", "."));
+                            if (!Number.isNaN(num) && num > 0) updateLineQty(line.barang.id, num);
+                          }}
+                          keyboardType="decimal-pad"
+                          style={{
+                            flex: 1,
+                            textAlign: "center",
+                            fontFamily: POS_FONTS.monoSemiBold,
+                            fontSize: 12,
+                            color: POS_COLORS.ink,
+                            paddingVertical: 0,
+                          }}
+                        />
+                        <Pressable
+                          onPress={() => updateLineQty(line.barang.id, line.jumlah + 1)}
+                          style={{
+                            width: 30,
+                            height: 30,
+                            borderRadius: 7,
+                            backgroundColor: POS_COLORS.ink,
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          <Plus size={13} color={POS_COLORS.inkCream} />
+                        </Pressable>
+                      </View>
+                    );
+
+                    const priceInputEl = (
+                      <View
+                        style={{
+                          height: 36,
+                          borderRadius: 10,
+                          borderWidth: 1,
+                          borderColor: POS_COLORS.borderStrong,
+                          backgroundColor: POS_COLORS.card,
+                          flexDirection: "row",
+                          alignItems: "center",
+                          paddingHorizontal: 9,
+                          gap: 4,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontFamily: POS_FONTS.mono,
+                            fontSize: 11,
+                            color: POS_COLORS.inkMuted,
+                          }}
+                        >
+                          Rp
+                        </Text>
+                        <TextInput
+                          value={String(line.hargaBeliSatuan)}
+                          onChangeText={(t) =>
+                            updateLinePrice(line.barang.id, Number(t.replace(/[^0-9]/g, "")) || 0)
+                          }
+                          keyboardType="numeric"
+                          style={{
+                            flex: 1,
+                            textAlign: "right",
+                            fontFamily: POS_FONTS.monoSemiBold,
+                            fontSize: 12,
+                            color: POS_COLORS.ink,
+                            paddingVertical: 0,
+                          }}
+                        />
+                      </View>
+                    );
+
+                    return (
+                      <View
+                        key={line.barang.id}
+                        style={{
+                          borderTopWidth: idx === 0 ? 0 : 1,
+                          borderTopColor: POS_COLORS.hairline,
+                          backgroundColor: margin.isMarginTipis
+                            ? "rgba(247, 236, 217, 0.5)"
+                            : idx % 2 === 1
+                              ? "rgba(245, 240, 229, 0.35)"
+                              : POS_COLORS.card,
+                        }}
+                        className="px-4 py-3 gap-2"
+                      >
+                        {isWideLedger ? (
+                          <View className="flex-row items-center gap-2.5">
+                            <View style={{ flex: 1, minWidth: 160 }}>
+                              <Text
+                                numberOfLines={1}
+                                className="text-[13px] font-sans-semibold text-ink"
+                              >
+                                {line.barang.nama}
+                              </Text>
+                              <View className="flex-row items-center gap-1.5 mt-1 flex-wrap">
                                 <View className="px-1.5 py-0.5 rounded bg-surface-elevated border border-surface-hairline">
                                   <Text className="text-[9px] font-mono-medium text-ink-secondary">
                                     {line.barang.kodeSku}
                                   </Text>
                                 </View>
+                                <Text className="text-[10px] font-mono text-status-success">
+                                  Stok {formatQty(line.barang.stokSaldoLokal)}→{formatQty(stokBaru)}{" "}
+                                  {line.barang.satuan}
+                                </Text>
+                                <Text className="text-[10px] font-mono text-ink-muted">
+                                  • Jual {formatRupiah(line.barang.hargaJual)}
+                                </Text>
                               </View>
-                              <Text className="text-[10px] font-mono text-ink-muted mt-0.5">
-                                <Text className="text-status-success">
-                                  Stok {formatQty(line.barang.stokSaldoLokal)} →{" "}
-                                  {formatQty(stokBaru)} {line.barang.satuan}
-                                </Text>{" "}
-                                • Jual {formatRupiah(line.barang.hargaJual)}
+                            </View>
+
+                            <View style={{ width: 112, flexShrink: 0, alignItems: "center" }}>
+                              {stepperEl}
+                              <Text className="text-[9px] font-mono text-ink-muted mt-0.5">
+                                {line.barang.satuan}
                               </Text>
                             </View>
-                            <Pressable
-                              onPress={() => updateLineQty(line.barang.id, 0)}
-                              style={{ width: 30, height: 30 }}
-                              className="rounded-lg items-center justify-center active:bg-status-danger-bg"
-                            >
-                              <Trash2 size={14} color={POS_COLORS.danger} />
-                            </Pressable>
-                          </View>
 
-                          <View className="flex-row items-end gap-2.5">
-                            <View className="gap-1">
+                            <View style={{ width: 128, flexShrink: 0 }}>
+                              {priceInputEl}
+                              {delta !== 0 && (
+                                <Text
+                                  numberOfLines={1}
+                                  className={`text-[9px] font-mono-semibold text-right mt-0.5 ${
+                                    delta > 0 ? "text-status-danger" : "text-status-success"
+                                  }`}
+                                >
+                                  {delta > 0 ? "+" : ""}
+                                  {formatRupiah(delta)}
+                                </Text>
+                              )}
+                            </View>
+
+                            <View style={{ width: 98, flexShrink: 0, alignItems: "flex-end" }}>
                               <Text
                                 numberOfLines={1}
-                                className="text-[10px] font-mono text-ink-muted"
+                                className="text-[13px] font-mono-semibold text-ink"
                               >
-                                Qty ({line.barang.satuan})
+                                {formatRupiah(subtotal)}
                               </Text>
-                              {stepperEl}
                             </View>
 
-                            <View style={{ flex: 1, minWidth: 112 }} className="gap-1">
-                              <View className="flex-row items-center justify-between gap-1">
+                            <View style={{ width: 32, flexShrink: 0, alignItems: "flex-end" }}>
+                              <Pressable
+                                onPress={() => updateLineQty(line.barang.id, 0)}
+                                style={{ width: 30, height: 30 }}
+                                className="rounded-lg items-center justify-center active:bg-status-danger-bg"
+                              >
+                                <Trash2 size={14} color={POS_COLORS.inkMuted} />
+                              </Pressable>
+                            </View>
+                          </View>
+                        ) : (
+                          /* Layout kompak flat-ledger untuk lebar aktual < 640dp (anti label patah/sempit) */
+                          <View className="gap-2">
+                            <View className="flex-row items-start justify-between gap-2">
+                              <View style={{ flex: 1, minWidth: 0 }}>
+                                <View className="flex-row items-center gap-1.5 flex-wrap">
+                                  <Text
+                                    style={{ flexShrink: 1 }}
+                                    className="text-[13px] font-sans-semibold text-ink"
+                                  >
+                                    {line.barang.nama}
+                                  </Text>
+                                  <View className="px-1.5 py-0.5 rounded bg-surface-elevated border border-surface-hairline">
+                                    <Text className="text-[9px] font-mono-medium text-ink-secondary">
+                                      {line.barang.kodeSku}
+                                    </Text>
+                                  </View>
+                                </View>
+                                <Text className="text-[10px] font-mono text-ink-muted mt-0.5">
+                                  <Text className="text-status-success">
+                                    Stok {formatQty(line.barang.stokSaldoLokal)} →{" "}
+                                    {formatQty(stokBaru)} {line.barang.satuan}
+                                  </Text>{" "}
+                                  • Jual {formatRupiah(line.barang.hargaJual)}
+                                </Text>
+                              </View>
+                              <Pressable
+                                onPress={() => updateLineQty(line.barang.id, 0)}
+                                style={{ width: 30, height: 30, flexShrink: 0 }}
+                                className="rounded-lg items-center justify-center active:bg-status-danger-bg"
+                              >
+                                <Trash2 size={14} color={POS_COLORS.danger} />
+                              </Pressable>
+                            </View>
+
+                            <View className="flex-row items-end gap-2.5">
+                              <View style={{ flexShrink: 0 }} className="gap-1">
                                 <Text
                                   numberOfLines={1}
                                   className="text-[10px] font-mono text-ink-muted"
                                 >
-                                  Harga Beli
+                                  Qty ({line.barang.satuan})
                                 </Text>
-                                {delta !== 0 && (
+                                {stepperEl}
+                              </View>
+
+                              <View style={{ flex: 1, minWidth: 108 }} className="gap-1">
+                                <View className="flex-row items-center justify-between gap-1">
                                   <Text
                                     numberOfLines={1}
-                                    className={`text-[9px] font-mono-semibold ${
-                                      delta > 0 ? "text-status-danger" : "text-status-success"
-                                    }`}
+                                    className="text-[10px] font-mono text-ink-muted"
                                   >
-                                    {delta > 0 ? "+" : ""}
-                                    {formatRupiah(delta)}
+                                    Harga Beli
                                   </Text>
-                                )}
+                                  {delta !== 0 && (
+                                    <Text
+                                      numberOfLines={1}
+                                      className={`text-[9px] font-mono-semibold ${
+                                        delta > 0 ? "text-status-danger" : "text-status-success"
+                                      }`}
+                                    >
+                                      {delta > 0 ? "+" : ""}
+                                      {formatRupiah(delta)}
+                                    </Text>
+                                  )}
+                                </View>
+                                {priceInputEl}
                               </View>
-                              {priceInputEl}
-                            </View>
 
-                            <View
-                              style={{ minWidth: 92, alignItems: "flex-end" }}
-                              className="gap-1"
-                            >
-                              <Text
-                                numberOfLines={1}
-                                className="text-[10px] font-mono text-ink-muted"
+                              <View
+                                style={{ minWidth: 84, flexShrink: 0, alignItems: "flex-end" }}
+                                className="gap-1"
                               >
-                                Subtotal
-                              </Text>
-                              <View style={{ height: 36, justifyContent: "center" }}>
-                                <Text className="text-[13px] font-mono-semibold text-ink">
-                                  {formatRupiah(subtotal)}
+                                <Text
+                                  numberOfLines={1}
+                                  className="text-[10px] font-mono text-ink-muted"
+                                >
+                                  Subtotal
                                 </Text>
+                                <View style={{ height: 36, justifyContent: "center" }}>
+                                  <Text
+                                    numberOfLines={1}
+                                    className="text-[13px] font-mono-semibold text-ink"
+                                  >
+                                    {formatRupiah(subtotal)}
+                                  </Text>
+                                </View>
                               </View>
                             </View>
                           </View>
-                        </View>
-                      )}
+                        )}
 
-                      {/* Warning inline MARGIN_TIPIS (BR-20) */}
-                      {margin.isMarginTipis && (
-                        <View className="flex-row items-start gap-2 bg-status-warning-bg border border-status-warning-border rounded-xl px-3 py-2">
-                          <AlertTriangle
-                            size={13}
-                            color={POS_COLORS.warning}
-                            style={{ marginTop: 1 }}
-                          />
-                          <Text className="text-[11px] font-sans text-status-warning flex-1 leading-4">
-                            <Text className="font-sans-bold">Margin tipis:</Text> sisa{" "}
-                            <Text className="font-mono-semibold">
-                              {formatRupiah(margin.sisaMargin)}/{line.barang.satuan}
-                            </Text>{" "}
-                            (≤ {formatRupiah(margin.batasMinimalMargin)}). Akan diberitahukan ke
-                            Pengurus.
-                          </Text>
-                        </View>
-                      )}
+                        {/* Warning inline MARGIN_TIPIS (BR-20) */}
+                        {margin.isMarginTipis && (
+                          <View className="flex-row items-start gap-2 bg-status-warning-bg border border-status-warning-border rounded-xl px-3 py-2">
+                            <AlertTriangle
+                              size={13}
+                              color={POS_COLORS.warning}
+                              style={{ marginTop: 1 }}
+                            />
+                            <Text className="text-[11px] font-sans text-status-warning flex-1 leading-4">
+                              <Text className="font-sans-bold">Margin tipis:</Text> sisa{" "}
+                              <Text className="font-mono-semibold">
+                                {formatRupiah(margin.sisaMargin)}/{line.barang.satuan}
+                              </Text>{" "}
+                              (≤ {formatRupiah(margin.batasMinimalMargin)}). Akan diberitahukan ke
+                              Pengurus.
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+                    );
+                  })}
+
+                  {/* Footer subtotal tabel */}
+                  <View className="px-4 py-3 bg-surface-elevated/80 border-t border-surface-border flex-row items-center justify-between gap-2">
+                    <Pressable
+                      onPress={() => {
+                        setCatalogQuery("");
+                        setCatalogModalOpen(true);
+                      }}
+                      className="flex-row items-center gap-1 py-1"
+                    >
+                      <Plus size={13} color={POS_COLORS.brand} />
+                      <Text className="text-xs font-sans-semibold text-brand">
+                        Tambah barang lain
+                      </Text>
+                    </Pressable>
+                    <View className="flex-row items-baseline gap-2.5">
+                      <Text className="text-[11px] font-mono text-ink-secondary">
+                        {summary.totalSku} SKU ({formatQty(summary.totalUnits)} unit)
+                      </Text>
+                      <Text className="text-lg font-display-bold text-brand">
+                        {formatRupiah(summary.totalValue)}
+                      </Text>
                     </View>
-                  );
-                })}
-
-                {/* Footer subtotal tabel */}
-                <View className="px-4 py-3 bg-surface-elevated/80 border-t border-surface-border flex-row items-center justify-between gap-2">
-                  <Pressable
-                    onPress={() => {
-                      setCatalogQuery("");
-                      setCatalogModalOpen(true);
-                    }}
-                    className="flex-row items-center gap-1 py-1"
-                  >
-                    <Plus size={13} color={POS_COLORS.brand} />
-                    <Text className="text-xs font-sans-semibold text-brand">
-                      Tambah barang lain
-                    </Text>
-                  </Pressable>
-                  <View className="flex-row items-baseline gap-2.5">
-                    <Text className="text-[11px] font-mono text-ink-secondary">
-                      {summary.totalSku} SKU ({formatQty(summary.totalUnits)} unit)
-                    </Text>
-                    <Text className="text-lg font-display-bold text-brand">
-                      {formatRupiah(summary.totalValue)}
-                    </Text>
                   </View>
                 </View>
-              </View>
-            )}
-          </View>
-        </ScrollView>
+              )}
+            </View>
+          </ScrollView>
+        </View>
 
         {/* Kanan 37%: Foto Nota, Sumber Bayar, Catatan, Ringkasan & CTA */}
-        <ScrollView
-          style={{ width: "37%" }}
-          className="bg-surface-card border-l border-surface-border p-4"
-          contentContainerStyle={{ gap: 14, paddingBottom: 28 }}
-          keyboardShouldPersistTaps="handled"
+        <View
+          style={{ flex: 37, minWidth: 0 }}
+          className="bg-surface-card border-l border-surface-border"
         >
-          {/* 1. Foto Nota Fisik */}
-          <View className="gap-2">
-            <Text className="text-xs font-sans-semibold text-ink">1. Foto Nota Fisik Pemasok</Text>
-            {photo ? (
-              <View className="rounded-xl overflow-hidden border border-status-success-border bg-surface-elevated">
-                <Image
-                  source={{ uri: photo.localFileUri }}
-                  style={{ width: "100%", height: 140 }}
-                  resizeMode="cover"
-                />
-                <View className="px-3 py-2 bg-status-success-bg flex-row items-center justify-between">
-                  <View className="flex-row items-center gap-1.5 flex-1">
-                    <CheckCircle2 size={14} color={POS_COLORS.success} />
-                    <Text numberOfLines={1} className="text-[11px] font-mono text-status-success">
-                      {photo.sizeBytes > 0
-                        ? `${Math.max(1, Math.round(photo.sizeBytes / 1024))} KB • Terkompresi`
-                        : photo.originalFilename}
-                    </Text>
-                  </View>
-                  <Pressable onPress={() => setPhoto(null)}>
-                    <Text className="text-[11px] font-sans-semibold text-status-danger ml-2">
-                      Hapus
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-            ) : (
-              <View className="rounded-xl border border-dashed border-surface-strong bg-surface-bg p-4 items-center gap-1">
-                <ImageIcon size={22} color={POS_COLORS.inkMuted} />
-                <Text className="text-xs font-sans-semibold text-ink-secondary">
-                  Lampirkan foto nota (maks 5 MB)
-                </Text>
-                <Text className="text-[10px] font-sans text-ink-muted text-center">
-                  Otomatis dikompresi & antre terpisah saat offline
-                </Text>
-              </View>
-            )}
-
-            <View className="flex-row gap-2">
-              <Pressable
-                disabled={compressing}
-                onPress={() => void handleCapturePhoto("camera")}
-                style={{ minHeight: 42 }}
-                className="flex-1 flex-row items-center justify-center gap-1.5 rounded-full bg-surface-elevated border border-surface-strong active:bg-surface-void"
-              >
-                <Camera size={14} color={POS_COLORS.ink} />
-                <Text className="text-xs font-sans-semibold text-ink">
-                  {photo ? "Jepret Ulang" : "Ambil Foto"}
-                </Text>
-              </Pressable>
-              <Pressable
-                disabled={compressing}
-                onPress={() => void handleCapturePhoto("library")}
-                style={{ minHeight: 42 }}
-                className="flex-1 flex-row items-center justify-center gap-1.5 rounded-full border border-surface-border bg-surface-bg active:bg-surface-elevated"
-              >
-                <ImageIcon size={14} color={POS_COLORS.ink} />
-                <Text className="text-xs font-sans-semibold text-ink">Pilih Galeri</Text>
-              </Pressable>
-            </View>
-          </View>
-
-          {/* 2. Sumber Pembayaran Nota */}
-          <View className="gap-2">
-            <Text className="text-xs font-sans-semibold text-ink">2. Sumber Pembayaran Nota</Text>
-            <Pressable
-              onPress={() => setSumberBayar("TRANSFER_PUSAT")}
-              className={`rounded-xl border p-3 flex-row items-start gap-2.5 ${
-                sumberBayar === "TRANSFER_PUSAT"
-                  ? "bg-surface-elevated border-ink border-2"
-                  : "bg-surface-bg border-surface-border"
-              }`}
-            >
-              <Building2
-                size={17}
-                color={sumberBayar === "TRANSFER_PUSAT" ? POS_COLORS.ink : POS_COLORS.inkMuted}
-                style={{ marginTop: 2 }}
-              />
-              <View className="flex-1">
-                <Text className="text-xs font-sans-semibold text-ink">
-                  Dibayar Pengurus / Transfer Pusat
-                </Text>
-                <Text className="text-[10px] font-sans text-ink-secondary mt-0.5">
-                  Default • Tidak memotong saldo tunai laci kasir.
-                </Text>
-              </View>
-            </Pressable>
-
-            <Pressable
-              onPress={() => setSumberBayar("LACI_KASIR")}
-              className={`rounded-xl border p-3 flex-row items-start gap-2.5 ${
-                sumberBayar === "LACI_KASIR"
-                  ? "bg-status-warning-bg border-status-warning border-2"
-                  : "bg-surface-bg border-surface-border"
-              }`}
-            >
-              <Wallet
-                size={17}
-                color={sumberBayar === "LACI_KASIR" ? POS_COLORS.warning : POS_COLORS.inkMuted}
-                style={{ marginTop: 2 }}
-              />
-              <View className="flex-1">
-                <Text className="text-xs font-sans-semibold text-ink">Ambil Tunai Laci Kasir</Text>
-                <Text className="text-[10px] font-sans text-ink-secondary mt-0.5">
-                  Memotong kas ekspektasi shift aktif ({formatRupiah(drawerBalance)}).
-                </Text>
-              </View>
-            </Pressable>
-          </View>
-
-          {/* 3. Catatan Opsional */}
-          <View className="gap-1.5">
-            <Text className="text-xs font-sans-semibold text-ink">3. Catatan (Opsional)</Text>
-            <TextInput
-              value={catatan}
-              onChangeText={setCatatan}
-              multiline
-              placeholder="Misal: Pengiriman pagi, kondisi kemasan baik"
-              placeholderTextColor={POS_COLORS.inkMuted}
-              style={{ minHeight: 56, textAlignVertical: "top" }}
-              className="border border-surface-strong rounded-xl px-3 py-2 text-xs font-sans text-ink bg-surface-bg"
-            />
-          </View>
-
-          {/* 4. Ringkasan & CTA */}
-          <View className="bg-surface-elevated border border-surface-border rounded-2xl p-4 gap-1.5">
-            <View className="flex-row justify-between">
-              <Text className="text-xs font-sans text-ink-secondary">Total SKU / Unit</Text>
-              <Text className="text-xs font-mono-medium text-ink">
-                {summary.totalSku} SKU • {formatQty(summary.totalUnits)} unit
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 28 }}
+            keyboardShouldPersistTaps="handled"
+          >
+            {/* 1. Foto Nota Fisik */}
+            <View className="gap-2">
+              <Text className="text-xs font-sans-semibold text-ink">
+                1. Foto Nota Fisik Pemasok
               </Text>
+              {photo ? (
+                <View className="rounded-xl overflow-hidden border border-status-success-border bg-surface-elevated">
+                  <Image
+                    source={{ uri: photo.localFileUri }}
+                    style={{ width: "100%", height: 140 }}
+                    resizeMode="cover"
+                  />
+                  <View className="px-3 py-2 bg-status-success-bg flex-row items-center justify-between">
+                    <View className="flex-row items-center gap-1.5 flex-1">
+                      <CheckCircle2 size={14} color={POS_COLORS.success} />
+                      <Text numberOfLines={1} className="text-[11px] font-mono text-status-success">
+                        {photo.sizeBytes > 0
+                          ? `${Math.max(1, Math.round(photo.sizeBytes / 1024))} KB • Terkompresi`
+                          : photo.originalFilename}
+                      </Text>
+                    </View>
+                    <Pressable onPress={() => setPhoto(null)}>
+                      <Text className="text-[11px] font-sans-semibold text-status-danger ml-2">
+                        Hapus
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ) : (
+                <View className="rounded-xl border border-dashed border-surface-strong bg-surface-bg p-4 items-center gap-1">
+                  <ImageIcon size={22} color={POS_COLORS.inkMuted} />
+                  <Text className="text-xs font-sans-semibold text-ink-secondary">
+                    Lampirkan foto nota (maks 5 MB)
+                  </Text>
+                  <Text className="text-[10px] font-sans text-ink-muted text-center">
+                    Otomatis dikompresi & antre terpisah saat offline
+                  </Text>
+                </View>
+              )}
+
+              <View className="flex-row gap-2">
+                <Pressable
+                  disabled={compressing}
+                  onPress={() => void handleCapturePhoto("camera")}
+                  style={{ minHeight: 42 }}
+                  className="flex-1 flex-row items-center justify-center gap-1.5 rounded-full bg-surface-elevated border border-surface-strong active:bg-surface-void"
+                >
+                  <Camera size={14} color={POS_COLORS.ink} />
+                  <Text className="text-xs font-sans-semibold text-ink">
+                    {photo ? "Jepret Ulang" : "Ambil Foto"}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  disabled={compressing}
+                  onPress={() => void handleCapturePhoto("library")}
+                  style={{ minHeight: 42 }}
+                  className="flex-1 flex-row items-center justify-center gap-1.5 rounded-full border border-surface-border bg-surface-bg active:bg-surface-elevated"
+                >
+                  <ImageIcon size={14} color={POS_COLORS.ink} />
+                  <Text className="text-xs font-sans-semibold text-ink">Pilih Galeri</Text>
+                </Pressable>
+              </View>
             </View>
-            <View className="flex-row justify-between">
-              <Text className="text-xs font-sans text-ink-secondary">Status Foto Nota</Text>
-              <Text
-                className={`text-xs font-sans-semibold ${
-                  photo ? "text-status-success" : "text-status-warning"
+
+            {/* 2. Sumber Pembayaran Nota */}
+            <View className="gap-2">
+              <Text className="text-xs font-sans-semibold text-ink">2. Sumber Pembayaran Nota</Text>
+              <Pressable
+                onPress={() => setSumberBayar("TRANSFER_PUSAT")}
+                className={`rounded-xl border p-3 flex-row items-start gap-2.5 ${
+                  sumberBayar === "TRANSFER_PUSAT"
+                    ? "bg-surface-elevated border-ink border-2"
+                    : "bg-surface-bg border-surface-border"
                 }`}
               >
-                {photo ? "Terlampir (siap unggah)" : "Belum dilampirkan"}
-              </Text>
+                <Building2
+                  size={17}
+                  color={sumberBayar === "TRANSFER_PUSAT" ? POS_COLORS.ink : POS_COLORS.inkMuted}
+                  style={{ marginTop: 2 }}
+                />
+                <View className="flex-1">
+                  <Text className="text-xs font-sans-semibold text-ink">
+                    Dibayar Pengurus / Transfer Pusat
+                  </Text>
+                  <Text className="text-[10px] font-sans text-ink-secondary mt-0.5">
+                    Default • Tidak memotong saldo tunai laci kasir.
+                  </Text>
+                </View>
+              </Pressable>
+
+              <Pressable
+                onPress={() => setSumberBayar("LACI_KASIR")}
+                className={`rounded-xl border p-3 flex-row items-start gap-2.5 ${
+                  sumberBayar === "LACI_KASIR"
+                    ? "bg-status-warning-bg border-status-warning border-2"
+                    : "bg-surface-bg border-surface-border"
+                }`}
+              >
+                <Wallet
+                  size={17}
+                  color={sumberBayar === "LACI_KASIR" ? POS_COLORS.warning : POS_COLORS.inkMuted}
+                  style={{ marginTop: 2 }}
+                />
+                <View className="flex-1">
+                  <Text className="text-xs font-sans-semibold text-ink">
+                    Ambil Tunai Laci Kasir
+                  </Text>
+                  <Text className="text-[10px] font-sans text-ink-secondary mt-0.5">
+                    Memotong kas ekspektasi shift aktif ({formatRupiah(drawerBalance)}).
+                  </Text>
+                </View>
+              </Pressable>
             </View>
-            {summary.marginAlerts > 0 && (
+
+            {/* 3. Catatan Opsional */}
+            <View className="gap-1.5">
+              <Text className="text-xs font-sans-semibold text-ink">3. Catatan (Opsional)</Text>
+              <TextInput
+                value={catatan}
+                onChangeText={setCatatan}
+                multiline
+                placeholder="Misal: Pengiriman pagi, kondisi kemasan baik"
+                placeholderTextColor={POS_COLORS.inkMuted}
+                style={{ minHeight: 56, textAlignVertical: "top" }}
+                className="border border-surface-strong rounded-xl px-3 py-2 text-xs font-sans text-ink bg-surface-bg"
+              />
+            </View>
+
+            {/* 4. Ringkasan & CTA */}
+            <View className="bg-surface-elevated border border-surface-border rounded-2xl p-4 gap-1.5">
               <View className="flex-row justify-between">
-                <Text className="text-xs font-sans-semibold text-status-warning">
-                  Alert Margin Tipis
-                </Text>
-                <Text className="text-xs font-mono-semibold text-status-warning">
-                  {summary.marginAlerts} SKU
+                <Text className="text-xs font-sans text-ink-secondary">Total SKU / Unit</Text>
+                <Text className="text-xs font-mono-medium text-ink">
+                  {summary.totalSku} SKU • {formatQty(summary.totalUnits)} unit
                 </Text>
               </View>
-            )}
-            <View className="flex-row justify-between items-baseline pt-2 mt-1 border-t border-surface-strong/70">
-              <Text className="text-sm font-sans-semibold text-ink">Total Pembelian</Text>
-              <Text className="text-2xl font-display-bold text-brand">
-                {formatRupiah(summary.totalValue)}
+              <View className="flex-row justify-between">
+                <Text className="text-xs font-sans text-ink-secondary">Status Foto Nota</Text>
+                <Text
+                  className={`text-xs font-sans-semibold ${
+                    photo ? "text-status-success" : "text-status-warning"
+                  }`}
+                >
+                  {photo ? "Terlampir (siap unggah)" : "Belum dilampirkan"}
+                </Text>
+              </View>
+              {summary.marginAlerts > 0 && (
+                <View className="flex-row justify-between">
+                  <Text className="text-xs font-sans-semibold text-status-warning">
+                    Alert Margin Tipis
+                  </Text>
+                  <Text className="text-xs font-mono-semibold text-status-warning">
+                    {summary.marginAlerts} SKU
+                  </Text>
+                </View>
+              )}
+              <View className="flex-row justify-between items-baseline pt-2 mt-1 border-t border-surface-strong/70">
+                <Text className="text-sm font-sans-semibold text-ink">Total Pembelian</Text>
+                <Text className="text-2xl font-display-bold text-brand">
+                  {formatRupiah(summary.totalValue)}
+                </Text>
+              </View>
+              <Text className="text-[10px] font-sans text-ink-muted mt-1">
+                Otomatis mencatat pengeluaran PEMBELIAN_BARANG saat tersinkron.
               </Text>
             </View>
-            <Text className="text-[10px] font-sans text-ink-muted mt-1">
-              Otomatis mencatat pengeluaran PEMBELIAN_BARANG saat tersinkron.
-            </Text>
-          </View>
 
-          <Pressable
-            disabled={saving || isBlocked || lines.length === 0 || summary.totalValue <= 0}
-            onPress={() => void handleSave()}
-            style={{ minHeight: 56 }}
-            className={`rounded-full flex-row items-center justify-center gap-2 ${
-              saving || isBlocked || lines.length === 0 || summary.totalValue <= 0
-                ? "bg-surface-strong"
-                : "bg-ink active:bg-ink-hover"
-            }`}
-          >
-            {saving && <ActivityIndicator size="small" color={POS_COLORS.inkCream} />}
-            <Text
-              className={`text-sm font-sans-bold ${
+            <Pressable
+              disabled={saving || isBlocked || lines.length === 0 || summary.totalValue <= 0}
+              onPress={() => void handleSave()}
+              style={{ minHeight: 56 }}
+              className={`rounded-full flex-row items-center justify-center gap-2 ${
                 saving || isBlocked || lines.length === 0 || summary.totalValue <= 0
-                  ? "text-ink-muted"
-                  : "text-ink-cream"
+                  ? "bg-surface-strong"
+                  : "bg-ink active:bg-ink-hover"
               }`}
             >
-              {saving ? "Menyimpan..." : "Simpan Barang Masuk"}
-            </Text>
-          </Pressable>
-        </ScrollView>
+              {saving && <ActivityIndicator size="small" color={POS_COLORS.inkCream} />}
+              <Text
+                className={`text-sm font-sans-bold ${
+                  saving || isBlocked || lines.length === 0 || summary.totalValue <= 0
+                    ? "text-ink-muted"
+                    : "text-ink-cream"
+                }`}
+              >
+                {saving ? "Menyimpan..." : "Simpan Barang Masuk"}
+              </Text>
+            </Pressable>
+          </ScrollView>
+        </View>
       </View>
 
       {/* Modal Dropdown Pemasok Terdaftar (Searchable) */}

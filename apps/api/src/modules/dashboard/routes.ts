@@ -6,7 +6,7 @@ import { Elysia } from "elysia";
 import { z } from "zod";
 import { buildPaginationMeta, extractRequestMeta, ok, parseZod } from "../../lib/http.ts";
 import { assertRole, buildKopdesScopeCondition, requireAuth } from "../../middleware/auth.ts";
-import { getAnalyticsRepository } from "../../repositories/analytics/index.ts";
+import { runWithAnalyticsFallback } from "../../repositories/analytics/index.ts";
 import { monthDateBounds } from "../anomali/detector.ts";
 import { writeStandaloneAudit } from "../audit/service.ts";
 import { resolveScopedKopdesReadCondition } from "../barang/helpers.ts";
@@ -228,53 +228,59 @@ export const dashboardRoutes = new Elysia({
       .where(and(scopeCond, eq(schema.kopdes.status, "AKTIF")));
     const kopdesIds = kopdesRows.map((k) => k.id);
 
-    const analyticsRepo = getAnalyticsRepository();
     const { startDate, endDate } = monthDateBounds(periode);
 
-    const [comparison, anomSummary, [buktiPendingRow], [pemRow], [pengRow]] = await Promise.all([
-      analyticsRepo.getNationalKopdesComparison({
-        kopdesIds,
-        periode,
-        page: 1,
-        limit: Math.max(100, kopdesIds.length || 1),
-      }),
-      analyticsRepo.getAnomalySummary({ kopdesIds }),
-      kopdesIds.length > 0
-        ? db
-            .select({ total: count() })
-            .from(schema.buktiTransaksi)
-            .where(
-              and(
-                inArray(schema.buktiTransaksi.kopdesId, kopdesIds),
-                eq(schema.buktiTransaksi.statusVerifikasi, "BELUM_DIVERIFIKASI"),
-              ),
-            )
-        : Promise.resolve([{ total: 0 }]),
-      kopdesIds.length > 0
-        ? db
-            .select({ total: sql<number>`COALESCE(SUM(${schema.pemasukan.nominal}), 0)` })
-            .from(schema.pemasukan)
-            .where(
-              and(
-                inArray(schema.pemasukan.kopdesId, kopdesIds),
-                gte(schema.pemasukan.tanggal, startDate),
-                lte(schema.pemasukan.tanggal, endDate),
-              ),
-            )
-        : Promise.resolve([{ total: 0 }]),
-      kopdesIds.length > 0
-        ? db
-            .select({ total: sql<number>`COALESCE(SUM(${schema.pengeluaran.nominal}), 0)` })
-            .from(schema.pengeluaran)
-            .where(
-              and(
-                inArray(schema.pengeluaran.kopdesId, kopdesIds),
-                gte(schema.pengeluaran.tanggal, startDate),
-                lte(schema.pengeluaran.tanggal, endDate),
-              ),
-            )
-        : Promise.resolve([{ total: 0 }]),
-    ]);
+    const [comparisonRes, anomSummaryRes, [buktiPendingRow], [pemRow], [pengRow]] =
+      await Promise.all([
+        runWithAnalyticsFallback("dashboard:ringkasan:compare", (repo) =>
+          repo.getNationalKopdesComparison({
+            kopdesIds,
+            periode,
+            page: 1,
+            limit: Math.max(100, kopdesIds.length || 1),
+          }),
+        ),
+        runWithAnalyticsFallback("dashboard:ringkasan:anomaly", (repo) =>
+          repo.getAnomalySummary({ kopdesIds }),
+        ),
+        kopdesIds.length > 0
+          ? db
+              .select({ total: count() })
+              .from(schema.buktiTransaksi)
+              .where(
+                and(
+                  inArray(schema.buktiTransaksi.kopdesId, kopdesIds),
+                  eq(schema.buktiTransaksi.statusVerifikasi, "BELUM_DIVERIFIKASI"),
+                ),
+              )
+          : Promise.resolve([{ total: 0 }]),
+        kopdesIds.length > 0
+          ? db
+              .select({ total: sql<number>`COALESCE(SUM(${schema.pemasukan.nominal}), 0)` })
+              .from(schema.pemasukan)
+              .where(
+                and(
+                  inArray(schema.pemasukan.kopdesId, kopdesIds),
+                  gte(schema.pemasukan.tanggal, startDate),
+                  lte(schema.pemasukan.tanggal, endDate),
+                ),
+              )
+          : Promise.resolve([{ total: 0 }]),
+        kopdesIds.length > 0
+          ? db
+              .select({ total: sql<number>`COALESCE(SUM(${schema.pengeluaran.nominal}), 0)` })
+              .from(schema.pengeluaran)
+              .where(
+                and(
+                  inArray(schema.pengeluaran.kopdesId, kopdesIds),
+                  gte(schema.pengeluaran.tanggal, startDate),
+                  lte(schema.pengeluaran.tanggal, endDate),
+                ),
+              )
+          : Promise.resolve([{ total: 0 }]),
+      ]);
+    const comparison = comparisonRes.data;
+    const anomSummary = anomSummaryRes.data;
 
     const realisasiItems = comparison.items.filter((i) => i.realisasi_persen !== null);
     const avgRealisasi =
@@ -344,12 +350,15 @@ export const dashboardRoutes = new Elysia({
       .from(schema.kopdes)
       .where(and(...conditions));
 
-    const analyticsRepo = getAnalyticsRepository();
-    const series = await analyticsRepo.getFinanceMonthlyTrends({
-      kopdesIds: kopdesRows.map((k) => k.id),
-      months: q.months as 6 | 12,
-      endPeriode,
-    });
+    const { data: series, sourceMeta } = await runWithAnalyticsFallback(
+      "dashboard:keuangan-tren",
+      (repo) =>
+        repo.getFinanceMonthlyTrends({
+          kopdesIds: kopdesRows.map((k) => k.id),
+          months: q.months as 6 | 12,
+          endPeriode,
+        }),
+    );
 
     await writeStandaloneAudit({
       penggunaId: user.id,
@@ -357,13 +366,21 @@ export const dashboardRoutes = new Elysia({
       kopdesId: q.kopdes_id ?? user.kopdesId,
       aksi: "READ_FINANCIAL",
       objekTipe: "DASHBOARD_TREN",
-      nilaiSesudah: { months: q.months, end_periode: endPeriode, kopdes_count: kopdesRows.length },
+      nilaiSesudah: {
+        months: q.months,
+        end_periode: endPeriode,
+        kopdes_count: kopdesRows.length,
+        source: sourceMeta.source,
+      },
       requestId: meta.requestId,
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
     });
 
-    return ok({ end_periode: endPeriode, months: q.months, series }, requestId);
+    return ok(
+      { end_periode: endPeriode, months: q.months, series, analytics_meta: sourceMeta },
+      requestId,
+    );
   })
   .get("/nasional", async ({ request, query }) => {
     const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
@@ -391,15 +408,18 @@ export const dashboardRoutes = new Elysia({
       .from(schema.kopdes)
       .where(and(...conditions));
 
-    const analyticsRepo = getAnalyticsRepository();
-    const result = await analyticsRepo.getNationalKopdesComparison({
-      kopdesIds: kopdesRows.map((k) => k.id),
-      periode,
-      kategoriKepatuhan: q.kategori_kepatuhan,
-      sort: q.sort,
-      page: q.page,
-      limit: q.limit,
-    });
+    const { data: result, sourceMeta } = await runWithAnalyticsFallback(
+      "dashboard:nasional",
+      (repo) =>
+        repo.getNationalKopdesComparison({
+          kopdesIds: kopdesRows.map((k) => k.id),
+          periode,
+          kategoriKepatuhan: q.kategori_kepatuhan,
+          sort: q.sort,
+          page: q.page,
+          limit: q.limit,
+        }),
+    );
 
     await writeStandaloneAudit({
       penggunaId: user.id,
@@ -407,7 +427,7 @@ export const dashboardRoutes = new Elysia({
       kopdesId: null,
       aksi: "READ_FINANCIAL",
       objekTipe: "DASHBOARD_NASIONAL",
-      nilaiSesudah: { periode, total: result.total },
+      nilaiSesudah: { periode, total: result.total, source: sourceMeta.source },
       requestId: meta.requestId,
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,

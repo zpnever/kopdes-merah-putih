@@ -29,16 +29,21 @@ export function SlideDrawer({
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const onCloseRef = useRef(onClose);
   const isClosingRef = useRef(false);
   const hasEnteredRef = useRef(false);
   const titleId = useId();
   const descId = useId();
 
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   const requestSlideClose = useCallback(() => {
     const scroller = scrollerRef.current;
     const dialog = dialogRef.current;
     if (!dialog?.open || !scroller) {
-      onClose();
+      onCloseRef.current();
       return;
     }
     if (isClosingRef.current) return;
@@ -46,12 +51,17 @@ export function SlideDrawer({
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) {
+    if (prefersReduced || scroller.scrollLeft <= 1) {
       dialog.close();
       return;
     }
     scroller.scrollTo({ left: 0, behavior: "auto" });
-  }, [onClose]);
+  }, []);
+
+  const handleNativeClose = useCallback(() => {
+    if (dialogRef.current?.open) return;
+    onCloseRef.current();
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -67,21 +77,6 @@ export function SlideDrawer({
       dialog.showModal();
     }
 
-    // Mulai dari posisi tertutup (left: 0), lalu scroll halus ke sheet kanan
-    scroller.scrollTo({ left: 0, behavior: "instant" });
-
-    let cancelled = false;
-    const rafId = requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        if (cancelled || !scrollerRef.current || !sheetRef.current) return;
-        scrollerRef.current.scrollTo({
-          left: sheetRef.current.offsetWidth,
-          behavior: "auto",
-        });
-        closeBtnRef.current?.focus({ preventScroll: true });
-      });
-    });
-
     // Fallback backdrop opacity ketika `animation-timeline: scroll()` belum tersedia
     const supportsTimeline =
       typeof CSS !== "undefined" && CSS.supports("animation-timeline: scroll()");
@@ -91,9 +86,28 @@ export function SlideDrawer({
       dialog.style.setProperty("--drawer-backdrop", ratio.toFixed(3));
     };
     if (!supportsTimeline) {
-      dialog.style.setProperty("--drawer-backdrop", "1");
+      dialog.style.setProperty("--drawer-backdrop", "0");
       scroller.addEventListener("scroll", handleScroll, { passive: true });
     }
+
+    // Mulai dari posisi tertutup (left: 0), lalu scroll halus ke sheet kanan
+    scroller.scrollTo({ left: 0, behavior: "instant" });
+
+    let cancelled = false;
+    let innerRafId = 0;
+    const outerRafId = requestAnimationFrame(() => {
+      innerRafId = requestAnimationFrame(() => {
+        if (cancelled || !scrollerRef.current || !sheetRef.current) return;
+        scrollerRef.current.scrollTo({
+          left: sheetRef.current.offsetWidth,
+          behavior: "auto",
+        });
+        if (!supportsTimeline) {
+          handleScroll();
+        }
+        closeBtnRef.current?.focus({ preventScroll: true });
+      });
+    });
 
     // IntersectionObserver sebagai source of truth kapan drawer selesai tertutup via swipe/tombol
     const visibleThreshold = Math.min(0.02, 1 / Math.max(320, window.innerWidth));
@@ -103,6 +117,7 @@ export function SlideDrawer({
         if (!entry) return;
         if (entry.intersectionRatio >= 0.9) {
           hasEnteredRef.current = true;
+          isClosingRef.current = false;
         } else if (
           entry.intersectionRatio < visibleThreshold &&
           (hasEnteredRef.current || isClosingRef.current) &&
@@ -115,6 +130,17 @@ export function SlideDrawer({
     );
     observer.observe(sheet);
 
+    const handleScrollEnd = () => {
+      if (
+        scroller.scrollLeft <= 1 &&
+        (hasEnteredRef.current || isClosingRef.current) &&
+        dialog.open
+      ) {
+        dialog.close();
+      }
+    };
+    scroller.addEventListener("scrollend", handleScrollEnd);
+
     const handleCancel = (event: Event) => {
       if (event.cancelable) {
         event.preventDefault();
@@ -125,14 +151,13 @@ export function SlideDrawer({
 
     return () => {
       cancelled = true;
-      cancelAnimationFrame(rafId);
+      cancelAnimationFrame(outerRafId);
+      cancelAnimationFrame(innerRafId);
       observer.disconnect();
+      scroller.removeEventListener("scrollend", handleScrollEnd);
       dialog.removeEventListener("cancel", handleCancel);
       if (!supportsTimeline) {
         scroller.removeEventListener("scroll", handleScroll);
-      }
-      if (dialog.open) {
-        dialog.close();
       }
     };
   }, [open, requestSlideClose]);
@@ -144,7 +169,7 @@ export function SlideDrawer({
       ref={dialogRef}
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
-      onClose={onClose}
+      onClose={handleNativeClose}
       className="kopdes-drawer"
     >
       <div ref={scrollerRef} className="kopdes-drawer-scroller">

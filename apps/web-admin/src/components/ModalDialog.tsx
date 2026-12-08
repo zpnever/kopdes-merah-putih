@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useRef } from "react";
 
 interface ModalDialogProps {
   open: boolean;
@@ -26,8 +26,18 @@ export function ModalDialog({
   maxWidthClass,
 }: ModalDialogProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const onCloseRef = useRef(onClose);
   const titleId = useId();
   const descId = useId();
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  const handleNativeClose = useCallback(() => {
+    if (dialogRef.current?.open) return;
+    onCloseRef.current();
+  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -39,21 +49,33 @@ export function ModalDialog({
       }
       if ("closedBy" in HTMLDialogElement.prototype) return;
 
-      const handleBackdropClick = (event: MouseEvent) => {
-        if (event.target !== dialog) return;
+      const isOutside = (event: PointerEvent) => {
         const rect = dialog.getBoundingClientRect();
-        const inside =
-          rect.top <= event.clientY &&
-          event.clientY <= rect.top + rect.height &&
-          rect.left <= event.clientX &&
-          event.clientX <= rect.left + rect.width;
-        if (!inside) {
-          dialog.close();
-        }
+        return (
+          event.clientX < rect.left ||
+          event.clientX > rect.right ||
+          event.clientY < rect.top ||
+          event.clientY > rect.bottom
+        );
       };
 
-      dialog.addEventListener("click", handleBackdropClick);
-      return () => dialog.removeEventListener("click", handleBackdropClick);
+      let pressedOutside = false;
+      const handlePointerDown = (event: PointerEvent) => {
+        pressedOutside = isOutside(event);
+      };
+      const handlePointerUp = (event: PointerEvent) => {
+        if (pressedOutside && isOutside(event)) {
+          dialog.close();
+        }
+        pressedOutside = false;
+      };
+
+      dialog.addEventListener("pointerdown", handlePointerDown);
+      dialog.addEventListener("pointerup", handlePointerUp);
+      return () => {
+        dialog.removeEventListener("pointerdown", handlePointerDown);
+        dialog.removeEventListener("pointerup", handlePointerUp);
+      };
     }
 
     if (dialog.open) {
@@ -72,7 +94,7 @@ export function ModalDialog({
       {...dialogExtraProps}
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
-      onClose={onClose}
+      onClose={handleNativeClose}
       className={`kopdes-dialog ${maxWidthClass ?? ""}`}
     >
       <div className="flex max-h-[calc(100dvh-2rem)] flex-col">

@@ -5,6 +5,7 @@ import { formatRupiah } from "@kopdes/shared/format";
 import {
   AlertTriangle,
   ArrowRight,
+  BarChart3,
   Boxes,
   FileSpreadsheet,
   ShieldCheck,
@@ -22,6 +23,8 @@ import {
   getCurrentPeriodeClient,
 } from "../../components/Badges.tsx";
 import { FinanceTrendChart } from "../../components/FinanceTrendChart.tsx";
+import { AnalyticsSourceBadge, DeltaPill } from "../../components/analytics/AnalyticsShared.tsx";
+import type { SalesAnalyticsDto } from "../../lib/analytics-types.ts";
 import { apiRequest } from "../../lib/api.ts";
 import { useAuth } from "../../lib/auth-context.tsx";
 import type { FinanceTrendPointDto } from "../../lib/types.ts";
@@ -55,20 +58,23 @@ export default function PengurusHomePage() {
   const [periode, setPeriode] = useState(getCurrentPeriodeClient);
   const [summary, setSummary] = useState<PengurusSummary | null>(null);
   const [trend, setTrend] = useState<FinanceTrendPointDto[]>([]);
+  const [sales30, setSales30] = useState<SalesAnalyticsDto | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setLoading(true);
     void (async () => {
       try {
-        const [sumRes, trendRes] = await Promise.all([
+        const [sumRes, trendRes, salesRes] = await Promise.all([
           apiRequest<PengurusSummary>(`/dashboard/ringkasan?periode=${periode}`),
           apiRequest<{ series: FinanceTrendPointDto[] }>(
             `/dashboard/keuangan-tren?months=6&periode=${periode}`,
           ),
+          apiRequest<SalesAnalyticsDto>("/analitik/penjualan?auto_refresh=true").catch(() => null),
         ]);
         setSummary(sumRes.data);
         setTrend(trendRes.data.series);
+        if (salesRes) setSales30(salesRes.data);
       } finally {
         setLoading(false);
       }
@@ -164,6 +170,82 @@ export default function PengurusHomePage() {
           </div>
         </div>
       </div>
+
+      {/* Ringkasan Analitik OLAP 30 Hari */}
+      <section className="mt-6 rounded-[12px] border border-line bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-xl font-medium text-ink">
+                Ringkasan Analitik 30 Hari Terakhir
+              </h2>
+              <AnalyticsSourceBadge meta={sales30?.analytics_meta ?? null} />
+            </div>
+            <p className="mt-0.5 text-xs text-muted">
+              Sorotan cepat performa penjualan POS, rata-rata keranjang, dan belanja stok kulakan.
+            </p>
+          </div>
+          <Link
+            href="/pengurus/analitik"
+            className="kopdes-btn-primary inline-flex items-center gap-1.5 text-xs"
+          >
+            <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+            Buka Analitik Lengkap →
+          </Link>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-[10px] border border-line-subtle bg-canvas/60 p-3.5">
+            <div className="font-mono text-[10px] text-muted">Omzet POS (30H)</div>
+            <div className="mt-1 font-mono text-sm font-bold text-ink tabular-nums">
+              {sales30 ? formatRupiah(sales30.kpi.omzet_neto) : "—"}
+            </div>
+            {sales30 ? (
+              <div className="mt-1.5">
+                <DeltaPill
+                  delta={sales30.delta_persen.omzet_neto}
+                  currentValue={sales30.kpi.omzet_neto}
+                  prevValue={sales30.prev_kpi.omzet_neto}
+                />
+              </div>
+            ) : null}
+          </div>
+          <div className="rounded-[10px] border border-line-subtle bg-canvas/60 p-3.5">
+            <div className="font-mono text-[10px] text-muted">Transaksi Normal</div>
+            <div className="mt-1 font-mono text-sm font-bold text-ink tabular-nums">
+              {sales30 ? `${sales30.kpi.jumlah_trx_normal.toLocaleString("id-ID")} trx` : "—"}
+            </div>
+            <div className="mt-1.5 font-mono text-[10px] text-subtle">
+              {sales30 ? `Avg. belanja ${formatRupiah(sales30.kpi.avg_basket)}` : "Memuat…"}
+            </div>
+          </div>
+          <div className="rounded-[10px] border border-line-subtle bg-canvas/60 p-3.5">
+            <div className="font-mono text-[10px] text-muted">Pembelian Stok (30H)</div>
+            <div className="mt-1 font-mono text-sm font-bold text-brand tabular-nums">
+              {sales30 ? formatRupiah(sales30.kpi.total_pembelian) : "—"}
+            </div>
+            <div className="mt-1.5 font-mono text-[10px] text-subtle">
+              {sales30 ? `Diskon promo: ${formatRupiah(sales30.kpi.total_diskon)}` : "—"}
+            </div>
+          </div>
+          <div className="rounded-[10px] border border-line-subtle bg-canvas/60 p-3.5">
+            <div className="font-mono text-[10px] text-muted">Porsi QRIS / Void</div>
+            <div className="mt-1 font-mono text-sm font-bold text-[#284958] tabular-nums">
+              {sales30
+                ? `${(
+                    sales30.by_metode_bayar.find((m) => m.metode_bayar === "QRIS_STATIS")
+                      ?.share_persen ?? 0
+                  ).toFixed(1)}% QRIS`
+                : "—"}
+            </div>
+            <div className="mt-1.5 font-mono text-[10px] text-subtle">
+              {sales30
+                ? `Void: ${sales30.kpi.jumlah_void} (${sales30.kpi.void_rate_persen}%)`
+                : "—"}
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Grafik Tren 6 Bulan & Alert Panel */}
       <div className="mt-6 grid gap-6 lg:grid-cols-3">

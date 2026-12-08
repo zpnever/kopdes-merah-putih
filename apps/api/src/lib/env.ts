@@ -84,6 +84,8 @@ export const env = {
   olapSyncCron: process.env.OLAP_SYNC_CRON ?? "*/5 * * * *",
   olapSyncEnabled:
     process.env.OLAP_SYNC_ENABLED === "true" || process.env.ANALYTICS_DRIVER === "clickhouse",
+  // Simulator data demo WAJIB nonaktif di NODE_ENV=production
+  enableDemoSimulator: !isProd && process.env.ENABLE_DEMO_SIMULATOR === "true",
   enableBullmqEnqueue:
     process.env.ENABLE_BULLMQ_ENQUEUE === "true" ||
     (!isTest && process.env.ENABLE_BULLMQ_ENQUEUE !== "false"),

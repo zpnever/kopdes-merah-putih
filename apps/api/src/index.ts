@@ -9,6 +9,7 @@ import { AppError, isPgForeignKeyViolation, isPgUniqueViolation } from "./lib/er
 import { fail } from "./lib/http.ts";
 import { logger } from "./lib/logger.ts";
 import { pingRedis } from "./lib/redis.ts";
+import { analitikRoutes } from "./modules/analitik/routes.ts";
 import { anomaliRoutes } from "./modules/anomali/routes.ts";
 import { auditTrailRoutes } from "./modules/audit/routes.ts";
 import { authRoutes } from "./modules/auth/routes.ts";
@@ -28,10 +29,12 @@ import { konfigurasiAmbangRoutes } from "./modules/konfigurasi/routes.ts";
 import { kopdesRoutes } from "./modules/kopdes/routes.ts";
 import { kritikSaranRoutes } from "./modules/kritik/routes.ts";
 import { notifikasiRoutes } from "./modules/notifikasi/routes.ts";
+import { olapJobRoutes } from "./modules/olap/routes.ts";
 import { perangkatPosRoutes } from "./modules/perangkat-pos/routes.ts";
 import { posRoutes } from "./modules/pos/routes.ts";
 import { publicPlugin } from "./modules/public/index.ts";
 import { laporanRoutes } from "./modules/reports/routes.ts";
+import { simulatorRoutes } from "./modules/simulator/routes.ts";
 import { usersRoutes } from "./modules/users/routes.ts";
 import { wilayahRoutes } from "./modules/wilayah/routes.ts";
 
@@ -82,6 +85,9 @@ const internalPlugin = new Elysia({ prefix: "/api/v1/internal" })
   .use(notifikasiRoutes)
   .use(kepatuhanRoutes)
   .use(dashboardRoutes)
+  .use(analitikRoutes)
+  .use(olapJobRoutes)
+  .use(simulatorRoutes)
   .use(auditTrailRoutes)
   .use(laporanRoutes);
 
@@ -209,6 +215,20 @@ export function createApp() {
             {
               name: "Bukti Transaksi",
               description: "Unggah & signed-download nota pembelian / bukti transaksi",
+            },
+            {
+              name: "Analitik OLAP",
+              description:
+                "Analitik penjualan, produk, pola waktu, pembelian, RAB, harga PIHPS, anomali & kepatuhan (ClickHouse + fallback PostgreSQL)",
+            },
+            {
+              name: "OLAP ClickHouse Jobs",
+              description: "Status watermark & pemicu sinkronisasi manual PostgreSQL -> ClickHouse",
+            },
+            {
+              name: "Demo Simulator",
+              description:
+                "Simulator data transaksi acak live stream & burst historis (non-produksi saja)",
             },
           ],
         },

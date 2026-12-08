@@ -6,6 +6,7 @@ import { SCOPE_LEVEL_LABELS } from "@kopdes/ui/tokens";
 import {
   AlertTriangle,
   ArrowUpDown,
+  BarChart3,
   Building2,
   FileCheck2,
   ShieldCheck,
@@ -17,6 +18,8 @@ import { useCallback, useEffect, useState } from "react";
 import { AppShell } from "../../components/AppShell.tsx";
 import { KepatuhanBadge, getCurrentPeriodeClient } from "../../components/Badges.tsx";
 import { TableRegion } from "../../components/TableRegion.tsx";
+import { AnalyticsSourceBadge, DeltaPill } from "../../components/analytics/AnalyticsShared.tsx";
+import type { SalesAnalyticsDto } from "../../lib/analytics-types.ts";
 import { apiRequest } from "../../lib/api.ts";
 import { useAuth } from "../../lib/auth-context.tsx";
 import type { KopdesComparisonRowDto } from "../../lib/types.ts";
@@ -51,6 +54,7 @@ export default function PemerintahHomePage() {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<SortKey>("skor_desc");
   const [summary, setSummary] = useState<GovSummaryDto | null>(null);
+  const [sales30, setSales30] = useState<SalesAnalyticsDto | null>(null);
   const [rows, setRows] = useState<KopdesComparisonRowDto[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -61,12 +65,16 @@ export default function PemerintahHomePage() {
       if (kategoriFilter) sp.set("kategori_kepatuhan", kategoriFilter);
       if (q.trim()) sp.set("q", q.trim());
 
-      const [sumRes, listRes] = await Promise.all([
+      const [sumRes, listRes, salesRes] = await Promise.all([
         apiRequest<GovSummaryDto>(`/dashboard/ringkasan?periode=${periode}`),
         apiRequest<KopdesComparisonRowDto[]>(`/dashboard/nasional?${sp.toString()}`),
+        apiRequest<SalesAnalyticsDto>(
+          "/analitik/penjualan?auto_refresh=true&ranking_limit=3",
+        ).catch(() => null),
       ]);
       setSummary(sumRes.data);
       setRows(listRes.data);
+      if (salesRes) setSales30(salesRes.data);
     } finally {
       setLoading(false);
     }
@@ -169,6 +177,86 @@ export default function PemerintahHomePage() {
           </div>
         </div>
       </div>
+
+      {/* Ringkasan Analitik OLAP 30 Hari */}
+      <section className="mb-6 rounded-[12px] border border-line bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-xl font-medium text-ink">
+                Sorotan Analitik OLAP (30 Hari Terakhir)
+              </h2>
+              <AnalyticsSourceBadge meta={sales30?.analytics_meta ?? null} />
+            </div>
+            <p className="mt-0.5 text-xs text-muted">
+              Agregat tren penjualan POS, kulakan stok, komoditas HET, harga PIHPS, anomali &amp;
+              kepatuhan lintas Kopdes.
+            </p>
+          </div>
+          <Link
+            href="/pemerintah/analitik"
+            className="kopdes-btn-primary inline-flex items-center gap-1.5 text-xs"
+          >
+            <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+            Buka Analitik Lengkap →
+          </Link>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-[10px] border border-line-subtle bg-canvas/60 p-3.5">
+            <div className="font-mono text-[10px] text-muted">Omzet POS Wilayah (30H)</div>
+            <div className="mt-1 font-mono text-sm font-bold text-[#2F4F2B] tabular-nums">
+              {sales30 ? formatRupiah(sales30.kpi.omzet_neto) : "—"}
+            </div>
+            {sales30 ? (
+              <div className="mt-1.5">
+                <DeltaPill
+                  delta={sales30.delta_persen.omzet_neto}
+                  currentValue={sales30.kpi.omzet_neto}
+                  prevValue={sales30.prev_kpi.omzet_neto}
+                />
+              </div>
+            ) : null}
+          </div>
+          <div className="rounded-[10px] border border-line-subtle bg-canvas/60 p-3.5">
+            <div className="font-mono text-[10px] text-muted">Belanja Stok Wilayah (30H)</div>
+            <div className="mt-1 font-mono text-sm font-bold text-brand tabular-nums">
+              {sales30 ? formatRupiah(sales30.kpi.total_pembelian) : "—"}
+            </div>
+            {sales30 ? (
+              <div className="mt-1.5">
+                <DeltaPill
+                  delta={sales30.delta_persen.total_pembelian}
+                  currentValue={sales30.kpi.total_pembelian}
+                  prevValue={sales30.prev_kpi.total_pembelian}
+                />
+              </div>
+            ) : null}
+          </div>
+          <div className="rounded-[10px] border border-line-subtle bg-canvas/60 p-3.5">
+            <div className="font-mono text-[10px] text-muted">Volume Transaksi Normal</div>
+            <div className="mt-1 font-mono text-sm font-bold text-ink tabular-nums">
+              {sales30 ? `${sales30.kpi.jumlah_trx_normal.toLocaleString("id-ID")} trx` : "—"}
+            </div>
+            <div className="mt-1.5 font-mono text-[10px] text-subtle">
+              {sales30 ? `Avg. keranjang ${formatRupiah(sales30.kpi.avg_basket)}` : "—"}
+            </div>
+          </div>
+          <div className="rounded-[10px] border border-line-subtle bg-canvas/60 p-3.5">
+            <div className="font-mono text-[10px] text-muted">Rasio Void / Override</div>
+            <div className="mt-1 font-mono text-sm font-bold text-ink tabular-nums">
+              {sales30
+                ? `${sales30.kpi.void_rate_persen}% / ${sales30.kpi.override_rate_persen}%`
+                : "—"}
+            </div>
+            <div className="mt-1.5 font-mono text-[10px] text-subtle">
+              {sales30
+                ? `${sales30.kpi.jumlah_void} void · ${sales30.kpi.jumlah_override} override`
+                : "—"}
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Filter & Peringkat Lintas Kopdes */}
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3 rounded-[10px] border border-line bg-card p-4">

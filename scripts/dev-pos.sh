@@ -11,7 +11,12 @@ export PATH="$PATH:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools"
 AVD_NAME="${AVD_NAME:-$(emulator -list-avds 2>/dev/null | head -1)}"
 PIDS=()
 
-cleanup() { for p in "${PIDS[@]:-}"; do kill "$p" 2>/dev/null; done; }
+kill_tree() {
+  local child
+  for child in $(pgrep -P "$1" 2>/dev/null || true); do kill_tree "$child"; done
+  kill -TERM "$1" 2>/dev/null || true
+}
+cleanup() { for p in "${PIDS[@]:-}"; do kill_tree "$p"; done; }
 trap cleanup EXIT INT TERM
 
 echo "▶ [1/4] Docker (Postgres + Redis)"

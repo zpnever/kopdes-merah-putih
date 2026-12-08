@@ -90,9 +90,15 @@ dialog.kopdes-dialog {
   box-shadow: 0 24px 60px -20px rgba(26, 41, 53, 0.25);
 }
 
+dialog.kopdes-dialog:modal {
+  overscroll-behavior: contain;
+}
+
 dialog.kopdes-dialog::backdrop {
   background-color: rgba(26, 41, 53, 0.38);
   backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 /* Native <dialog> slide-over drawer dari kanan (scroll-snap + scroll-driven fade) */
@@ -482,4 +488,106 @@ dialog.kopdes-drawer::backdrop {
   padding: 0 !important;
   border: 0 !important;
   white-space: nowrap !important;
+}
+
+/* Tablist satu baris aksesibel dengan scroll-driven edge fade (Modern Web Guidance) */
+@property --tab-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --tab-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes kopdes-reveal-tab-fade-start {
+  to {
+    --tab-fade-start: var(--tab-fade-size);
+  }
+}
+
+@keyframes kopdes-hide-tab-fade-end {
+  from {
+    --tab-fade-end: var(--tab-fade-size);
+  }
+}
+
+.kopdes-tablist {
+  display: flex;
+  align-items: stretch;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: inline proximity;
+  --tab-fade-size: 2.25rem;
+  scroll-padding-inline: var(--tab-fade-size);
+  border-bottom: 1px solid var(--border-default);
+  transition: --tab-fade-start 180ms ease, --tab-fade-end 180ms ease;
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to right, black, transparent) 0 0 / var(--tab-fade-start) 100% no-repeat no-clip,
+    linear-gradient(to right, transparent, black) 100% 0 / var(--tab-fade-end) 100% no-repeat no-clip;
+}
+
+.kopdes-tablist::-webkit-scrollbar {
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .kopdes-tablist {
+    animation: kopdes-reveal-tab-fade-start linear both, kopdes-hide-tab-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--tab-fade-size), calc(100% - var(--tab-fade-size)) 100%;
+  }
+}
+
+.kopdes-tablist.more-start {
+  --tab-fade-start: var(--tab-fade-size);
+}
+
+.kopdes-tablist.more-end {
+  --tab-fade-end: var(--tab-fade-size);
+}
+
+.kopdes-tab {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.7rem 0.95rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: color 150ms ease;
+}
+
+.kopdes-tab:hover {
+  color: var(--ink-primary);
+}
+
+.kopdes-tab:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+.kopdes-tab[aria-selected="true"] {
+  color: var(--brand-primary);
+}
+
+.kopdes-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 2.5px solid var(--brand-primary);
 }

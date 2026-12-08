@@ -5,11 +5,13 @@ import { ROLE_LABELS, SCOPE_LEVEL_LABELS } from "@kopdes/ui/tokens";
 import {
   Activity,
   AlertTriangle,
+  BarChart3,
   Bell,
   Boxes,
   Building2,
   ChevronDown,
   CloudDownload,
+  Database,
   FileCheck2,
   FileDown,
   FileSpreadsheet,
@@ -51,9 +53,11 @@ const NAV_BY_ROLE: Record<Exclude<UserRole, "KASIR">, NavItem[]> = {
     { label: "Konfigurasi Ambang", href: "/admin/konfigurasi", icon: SlidersHorizontal },
     { label: "Log Sistem", href: "/admin/log-sistem", icon: Activity },
     { label: "Job Price Engine", href: "/admin/price-engine", icon: CloudDownload },
+    { label: "OLAP & Simulasi", href: "/admin/olap", icon: Database },
   ],
   PENGURUS: [
     { label: "Dashboard Kopdes", href: "/pengurus", icon: LayoutDashboard },
+    { label: "Analitik Kopdes", href: "/pengurus/analitik", icon: BarChart3 },
     { label: "Transaksi POS", href: "/pengurus/transaksi", icon: Receipt },
     { label: "Keuangan & Bukti", href: "/pengurus/keuangan", icon: Wallet },
     { label: "Rencana Anggaran", href: "/pengurus/rab", icon: FileSpreadsheet },
@@ -66,6 +70,7 @@ const NAV_BY_ROLE: Record<Exclude<UserRole, "KASIR">, NavItem[]> = {
   ],
   PEMERINTAH: [
     { label: "Dashboard Wilayah", href: "/pemerintah", icon: LayoutDashboard },
+    { label: "Analitik Wilayah", href: "/pemerintah/analitik", icon: BarChart3 },
     { label: "Anggaran & Keuangan", href: "/pemerintah/anggaran", icon: Wallet },
     { label: "Monitoring Transaksi", href: "/pemerintah/transaksi", icon: Receipt },
     { label: "Verifikasi Bukti", href: "/pemerintah/verifikasi-bukti", icon: FileCheck2 },

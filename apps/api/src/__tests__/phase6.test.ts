@@ -304,13 +304,19 @@ describe("Phase 6 — ClickHouse OLAP (P6-01, P6-02, P6-03)", () => {
       "SELECT name FROM system.tables WHERE database = 'analytics_internal' ORDER BY name",
     );
     expect(intTables.map((t) => t.name)).toEqual([
+      "dim_barang",
+      "dim_komoditas",
       "dim_kopdes",
       "etl_watermarks",
       "fact_anomali_events",
       "fact_anomali_ringkas",
       "fact_kepatuhan_bulanan",
       "fact_keuangan_bulanan",
+      "fact_pembelian_harian",
+      "fact_pembelian_item_harian",
       "fact_penjualan_harian",
+      "fact_penjualan_item_harian",
+      "fact_penjualan_jam",
     ]);
 
     // kopdes_ch_public_ro BOLEH baca analytics_public
@@ -323,10 +329,16 @@ describe("Phase 6 — ClickHouse OLAP (P6-01, P6-02, P6-03)", () => {
     for (const table of [
       "analytics_internal.fact_keuangan_bulanan",
       "analytics_internal.fact_penjualan_harian",
+      "analytics_internal.fact_penjualan_item_harian",
+      "analytics_internal.fact_penjualan_jam",
+      "analytics_internal.fact_pembelian_harian",
+      "analytics_internal.fact_pembelian_item_harian",
       "analytics_internal.fact_anomali_ringkas",
       "analytics_internal.fact_anomali_events",
       "analytics_internal.fact_kepatuhan_bulanan",
       "analytics_internal.dim_kopdes",
+      "analytics_internal.dim_komoditas",
+      "analytics_internal.dim_barang",
       "analytics_internal.etl_watermarks",
     ]) {
       let denied = false;
@@ -370,7 +382,7 @@ describe("Phase 6 — ClickHouse OLAP (P6-01, P6-02, P6-03)", () => {
     const wms = await queryInternalClickHouse<{ stream_name: string }>(
       "SELECT DISTINCT stream_name FROM analytics_internal.etl_watermarks ORDER BY stream_name",
     );
-    expect(wms.length).toBe(6);
+    expect(wms.length).toBe(12);
   });
 
   it("PARITY TEST: output PostgresAnalyticsRepository vs ClickHouseAnalyticsRepository 100% identik pada 10+ Kopdes", async () => {

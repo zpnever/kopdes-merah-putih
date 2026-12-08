@@ -398,221 +398,225 @@ dialog.editorial-dialog[open]::backdrop {
   white-space: nowrap !important;
 }
 
-.pub-input {
-  width: 100%;
-  border-radius: 8px;
-  border: 1px solid var(--border-default);
-  background: var(--surface-card);
-  color: var(--text-primary);
-  padding: 0.5625rem 0.75rem;
-  font-size: 0.875rem;
-  line-height: 1.4;
-  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
-}
-
-.pub-input::placeholder {
-  color: var(--text-subtle);
-}
-
-.pub-input:focus-visible {
-  outline: none;
-  border-color: var(--ink-primary);
-  box-shadow: 0 0 0 3px rgba(26, 41, 53, 0.12);
-}
-
-.pub-input:is(:user-invalid, [aria-invalid="true"]) {
-  border-color: var(--brand-primary);
-  background-color: #fcf3f1;
-}
-
-.pub-btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 9999px;
-  background: var(--ink-primary);
-  color: #f6f1e9;
-  padding: 0.625rem 1.25rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: background-color 150ms ease, transform 120ms ease;
-}
-
-.pub-btn-primary:hover:not(:disabled) {
-  background: #283c4c;
-}
-
-.pub-btn-primary:focus-visible {
-  outline: 2px solid var(--brand-primary);
-  outline-offset: 2px;
-}
-
-.pub-btn-brand {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 9999px;
-  background: var(--brand-primary);
-  color: #fffdf9;
-  padding: 0.625rem 1.25rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: background-color 150ms ease;
-}
-
-.pub-btn-brand:hover:not(:disabled) {
-  background: var(--brand-primary-hover);
-}
-
-.pub-btn-brand:focus-visible {
-  outline: 2px solid var(--ink-primary);
-  outline-offset: 2px;
-}
-
-.pub-btn-ghost {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  border-radius: 9999px;
-  background: var(--surface-card);
-  color: var(--ink-primary);
-  padding: 0.5rem 1rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid var(--border-default);
-  transition: border-color 140ms ease, background-color 140ms ease;
-}
-
-.pub-btn-ghost:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background: var(--surface-elevated);
-}
-
-.pub-btn-ghost:focus-visible {
-  outline: 2px solid var(--brand-primary);
-  outline-offset: 2px;
-}
-
-/* Tabel harga responsif berbasis @container query (Modern Web Guidance) */
-.pub-table-region {
-  overflow-x: auto;
-  max-inline-size: 100%;
-  container-type: inline-size;
-  border-radius: 12px;
-  border: 1px solid var(--border-default);
-  background: var(--surface-card);
-}
-
-.pub-table-region:focus-visible {
-  outline: 2px solid var(--brand-primary);
-  outline-offset: 2px;
-}
-
-.pub-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  text-align: left;
-  font-size: 0.8125rem;
-}
-
-.pub-table thead th {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 2;
-  background: var(--surface-elevated);
-  border-bottom: 1px solid var(--border-default);
-  padding: 0.75rem 1rem;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.pub-table tbody th,
-.pub-table tbody td {
-  padding: 0.875rem 1rem;
-  border-bottom: 1px solid var(--border-subtle, #e9e2d6);
-  vertical-align: top;
-}
-
-.pub-table tbody tr:last-child th,
-.pub-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.pub-table tbody tr:hover {
-  background: rgba(243, 237, 226, 0.45);
-}
-
-@container (width < 760px) {
-  .pub-table-stack,
-  .pub-table-stack thead,
-  .pub-table-stack tbody,
-  .pub-table-stack tr,
-  .pub-table-stack th,
-  .pub-table-stack td {
-    display: block;
+/* Komponen dalam @layer components agar utility Tailwind (pl-9, pl-10, px-6, py-2, text-xs, hidden, …)
+ * tetap bisa menimpanya. Di luar layer, aturan ini selalu menang atas utility. */
+@layer components {
+  .pub-input {
     width: 100%;
+    border-radius: 8px;
+    border: 1px solid var(--border-default);
+    background: var(--surface-card);
+    color: var(--text-primary);
+    padding: 0.5625rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
   }
 
-  .pub-table-stack thead {
-    display: none;
+  .pub-input::placeholder {
+    color: var(--text-subtle);
   }
 
-  .pub-table-stack tbody tr {
+  .pub-input:focus-visible {
+    outline: none;
+    border-color: var(--ink-primary);
+    box-shadow: 0 0 0 3px rgba(26, 41, 53, 0.12);
+  }
+
+  .pub-input:is(:user-invalid, [aria-invalid="true"]) {
+    border-color: var(--brand-primary);
+    background-color: #fcf3f1;
+  }
+
+  .pub-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    background: var(--ink-primary);
+    color: #f6f1e9;
+    padding: 0.625rem 1.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background-color 150ms ease, transform 120ms ease;
+  }
+
+  .pub-btn-primary:hover:not(:disabled) {
+    background: #283c4c;
+  }
+
+  .pub-btn-primary:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+  }
+
+  .pub-btn-brand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    background: var(--brand-primary);
+    color: #fffdf9;
+    padding: 0.625rem 1.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background-color 150ms ease;
+  }
+
+  .pub-btn-brand:hover:not(:disabled) {
+    background: var(--brand-primary-hover);
+  }
+
+  .pub-btn-brand:focus-visible {
+    outline: 2px solid var(--ink-primary);
+    outline-offset: 2px;
+  }
+
+  .pub-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: 9999px;
+    background: var(--surface-card);
+    color: var(--ink-primary);
+    padding: 0.5rem 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border-default);
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+
+  .pub-btn-ghost:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    background: var(--surface-elevated);
+  }
+
+  .pub-btn-ghost:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+  }
+
+  /* Tabel harga responsif berbasis @container query (Modern Web Guidance) */
+  .pub-table-region {
+    overflow-x: auto;
+    max-inline-size: 100%;
+    container-type: inline-size;
+    border-radius: 12px;
+    border: 1px solid var(--border-default);
+    background: var(--surface-card);
+  }
+
+  .pub-table-region:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+  }
+
+  .pub-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: left;
+    font-size: 0.8125rem;
+  }
+
+  .pub-table thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: var(--surface-elevated);
     border-bottom: 1px solid var(--border-default);
-    padding: 0.75rem 0.875rem;
-  }
-
-  .pub-table-stack tbody tr:last-child {
-    border-bottom: 0;
-  }
-
-  .pub-table-stack tbody th {
-    padding: 0 0 0.5rem 0;
-    border-bottom: 1px dashed var(--border-default);
-    margin-bottom: 0.45rem;
-  }
-
-  .pub-table-stack tbody td {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.3rem 0;
-    border-bottom: 0;
-    text-align: right;
-  }
-
-  .pub-table-stack tbody td[data-label]::before {
-    content: attr(data-label);
+    padding: 0.75rem 1rem;
     font-family: var(--font-mono);
     font-size: 0.6875rem;
-    color: var(--text-subtle);
-    text-align: left;
-    flex-shrink: 0;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    white-space: nowrap;
   }
 
-  .pub-table-stack tbody td.pub-td-empty {
-    display: block;
-    text-align: center;
-    padding: 2rem 0.5rem;
+  .pub-table tbody th,
+  .pub-table tbody td {
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--border-subtle, #e9e2d6);
+    vertical-align: top;
   }
 
-  .pub-table-stack tbody td.pub-td-empty::before {
-    display: none;
+  .pub-table tbody tr:last-child th,
+  .pub-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .pub-table tbody tr:hover {
+    background: rgba(243, 237, 226, 0.45);
+  }
+
+  @container (width < 760px) {
+    .pub-table-stack,
+    .pub-table-stack thead,
+    .pub-table-stack tbody,
+    .pub-table-stack tr,
+    .pub-table-stack th,
+    .pub-table-stack td {
+      display: block;
+      width: 100%;
+    }
+
+    .pub-table-stack thead {
+      display: none;
+    }
+
+    .pub-table-stack tbody tr {
+      border-bottom: 1px solid var(--border-default);
+      padding: 0.75rem 0.875rem;
+    }
+
+    .pub-table-stack tbody tr:last-child {
+      border-bottom: 0;
+    }
+
+    .pub-table-stack tbody th {
+      padding: 0 0 0.5rem 0;
+      border-bottom: 1px dashed var(--border-default);
+      margin-bottom: 0.45rem;
+    }
+
+    .pub-table-stack tbody td {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.3rem 0;
+      border-bottom: 0;
+      text-align: right;
+    }
+
+    .pub-table-stack tbody td[data-label]::before {
+      content: attr(data-label);
+      font-family: var(--font-mono);
+      font-size: 0.6875rem;
+      color: var(--text-subtle);
+      text-align: left;
+      flex-shrink: 0;
+    }
+
+    .pub-table-stack tbody td.pub-td-empty {
+      display: block;
+      text-align: center;
+      padding: 2rem 0.5rem;
+    }
+
+    .pub-table-stack tbody td.pub-td-empty::before {
+      display: none;
+    }
   }
 }
 

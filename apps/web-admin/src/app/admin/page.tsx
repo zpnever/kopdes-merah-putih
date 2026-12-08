@@ -29,11 +29,13 @@ interface AdminSummaryDto {
 
 interface ReadyResponse {
   status: string;
+  analytics_driver?: "postgres" | "clickhouse";
   checks: {
     postgres_internal_rw: string;
     postgres_public_ro: string;
     redis: string;
     price_engine?: string;
+    clickhouse?: "ok" | "unavailable" | "disabled";
   };
   timestamp: string;
 }
@@ -237,8 +239,38 @@ export default function AdminOverviewPage() {
                 state={!ready ? "muted" : ready.checks.price_engine === "ok" ? "ok" : "warn"}
               />
             </ServiceRow>
-            <ServiceRow name="ClickHouse OLAP" detail="Analitik historis">
-              <HealthPill label="Belum diaktifkan (Phase 6)" state="muted" />
+            <ServiceRow
+              name="ClickHouse OLAP"
+              detail={`Driver: ${(ready?.analytics_driver ?? "postgres").toUpperCase()} · Analitik historis & simulasi`}
+            >
+              <div className="flex items-center gap-2">
+                <HealthPill
+                  label={
+                    !ready
+                      ? "Memeriksa…"
+                      : ready.checks.clickhouse === "ok"
+                        ? "Terhubung"
+                        : ready.checks.clickhouse === "disabled"
+                          ? "Nonaktif (driver PG)"
+                          : "Offline (fallback PG)"
+                  }
+                  state={
+                    !ready
+                      ? "muted"
+                      : ready.checks.clickhouse === "ok"
+                        ? "ok"
+                        : ready.checks.clickhouse === "disabled"
+                          ? "muted"
+                          : "warn"
+                  }
+                />
+                <Link
+                  href="/admin/olap"
+                  className="text-xs font-semibold text-brand hover:underline"
+                >
+                  Kelola →
+                </Link>
+              </div>
             </ServiceRow>
           </dl>
         </section>

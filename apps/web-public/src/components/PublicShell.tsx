@@ -91,16 +91,14 @@ export function PublicShell({ children, fullBleedTop = false }: PublicShellProps
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative rounded-full px-3.5 py-2 text-[13px] transition focus-visible:outline-2 focus-visible:outline-brand ${
-                    active
-                      ? "bg-card font-semibold text-ink ring-1 ring-line"
-                      : "font-medium text-muted hover:bg-card/60 hover:text-ink"
+                  className={`relative px-3.5 py-2 text-[13px] transition focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-brand ${
+                    active ? "font-semibold text-ink" : "font-medium text-muted hover:text-ink"
                   }`}
                 >
                   {item.label}
                   {active ? (
                     <span
-                      className="absolute right-4 bottom-0.5 left-4 h-[2px] rounded-full bg-brand"
+                      className="absolute right-3.5 bottom-0.5 left-3.5 h-[2px] rounded-full bg-brand"
                       aria-hidden="true"
                     />
                   ) : null}

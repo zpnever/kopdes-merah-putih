@@ -15,7 +15,7 @@ import {
   buildKopdesScopeCondition,
   requireAuth,
 } from "../../middleware/auth.ts";
-import { getAnalyticsRepository } from "../../repositories/analytics/index.ts";
+import { runWithAnalyticsFallback } from "../../repositories/analytics/index.ts";
 import { monthDateBounds } from "../anomali/detector.ts";
 import { writeAuditTrail, writeStandaloneAudit } from "../audit/service.ts";
 import { calculateAndPersistCompliance, currentPeriodeWib } from "../kepatuhan/service.ts";
@@ -628,13 +628,14 @@ export const laporanRoutes = new Elysia({
       "Skor Kepatuhan",
       "Status",
     ];
-    const analyticsRepo = getAnalyticsRepository();
-    const comparison = await analyticsRepo.getNationalKopdesComparison({
-      kopdesIds,
-      periode,
-      page: 1,
-      limit: Math.max(100, kopdesIds.length || 1),
-    });
+    const { data: comparison } = await runWithAnalyticsFallback("reports:audit:compare", (repo) =>
+      repo.getNationalKopdesComparison({
+        kopdesIds,
+        periode,
+        page: 1,
+        limit: Math.max(100, kopdesIds.length || 1),
+      }),
+    );
     for (const row of comparison.items) {
       rows.push([
         row.kode,

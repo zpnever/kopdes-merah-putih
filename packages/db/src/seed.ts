@@ -741,6 +741,220 @@ export async function runSeed(url?: string): Promise<void> {
         )
         .onConflictDoNothing();
 
+      // 10. Referensi PIHPS Jateng (33) & Jatim (35) + Katalog, Pemasok, Stok, Promo untuk 9 Kopdes Pilot Lainnya
+      //     (Idempoten — memungkinkan perbandingan & simulasi multi-Kopdes tanpa mengubah data KMPSKM)
+      const extraProvPasarHarga: Record<"33" | "35", readonly number[]> = {
+        "33": [13500, 16000, 17400, 27800, 12900, 33500],
+        "35": [13400, 15900, 17200, 27500, 12800, 34000],
+      };
+
+      const extraHargaRefValues = (["33", "35"] as const).flatMap((provKode, pIdx) =>
+        sukamajuBarang.map((b, bIdx) => ({
+          id: u("5000", 101 + pIdx * 6 + bIdx),
+          komoditasId: b.komoditasReferensiId,
+          jenis: "PASAR_PIHPS" as const,
+          wilayahKode: provKode,
+          tanggal: SEED_DATE,
+          harga: extraProvPasarHarga[provKode][bIdx] ?? b.pasarHarga,
+          sumber: "PIHPS Bank Indonesia (Seed)",
+        })),
+      );
+      await db.insert(schema.hargaReferensi).values(extraHargaRefValues).onConflictDoNothing();
+
+      const pasarRefByProv: Record<string, ReadonlyArray<{ id: string; harga: number }>> = {
+        "32": sukamajuBarang.map((b) => ({ id: b.pasarId, harga: b.pasarHarga })),
+        "33": sukamajuBarang.map((b, bIdx) => ({
+          id: u("5000", 101 + bIdx),
+          harga: extraProvPasarHarga["33"][bIdx] ?? b.pasarHarga,
+        })),
+        "35": sukamajuBarang.map((b, bIdx) => ({
+          id: u("5000", 107 + bIdx),
+          harga: extraProvPasarHarga["35"][bIdx] ?? b.pasarHarga,
+        })),
+      };
+
+      const kopdesPriceProfile: Record<
+        string,
+        { nonHetPct: number; beliOffset: number; stokBonus: number }
+      > = {
+        KMPCBR: { nonHetPct: -0.03, beliOffset: -200, stokBonus: 6 },
+        KMPANT: { nonHetPct: 0.02, beliOffset: 100, stokBonus: 12 },
+        KMPDGO: { nonHetPct: 0.06, beliOffset: 300, stokBonus: 18 },
+        KMPSKR: { nonHetPct: -0.04, beliOffset: -300, stokBonus: 8 },
+        KMPBTR: { nonHetPct: 0.0, beliOffset: 0, stokBonus: 14 },
+        KMPBNY: { nonHetPct: 0.05, beliOffset: 200, stokBonus: 20 },
+        KMPKPN: { nonHetPct: -0.03, beliOffset: -200, stokBonus: 10 },
+        KMPSGS: { nonHetPct: 0.01, beliOffset: 0, stokBonus: 15 },
+        KMPRKT: { nonHetPct: 0.07, beliOffset: 300, stokBonus: 22 },
+      };
+
+      const round100 = (n: number) => Math.max(100, Math.round(n / 100) * 100);
+
+      const otherPemasokValues: Array<typeof schema.pemasok.$inferInsert> = [];
+      const otherBarangValues: Array<typeof schema.barang.$inferInsert> = [];
+      const otherStokValues: Array<typeof schema.stok.$inferInsert> = [];
+      const otherPromoValues: Array<typeof schema.promoBarang.$inferInsert> = [];
+      const otherPerbandinganValues: Array<typeof schema.perbandinganHarga.$inferInsert> = [];
+
+      for (const [idx, k] of kopdesList.slice(1).entries()) {
+        const slot = idx + 2; // 2..10 (KMPSKM = 1)
+        const short = k.kode.slice(3);
+        const kotaRingkas = k.kabKotaNama.replace(/^(Kab\.|Kota)\s+/, "");
+        const profile = kopdesPriceProfile[k.kode] ?? {
+          nonHetPct: 0,
+          beliOffset: 0,
+          stokBonus: 10,
+        };
+        const provRefs = pasarRefByProv[k.provinsiKode] ?? pasarRefByProv["32"];
+
+        otherPemasokValues.push(
+          {
+            id: u("4200", slot * 10 + 1),
+            kopdesId: k.id,
+            kode: `PM-${short}-2601-BLG`,
+            nama: `Perum BULOG Cabang ${kotaRingkas}`,
+            kontak: k.telepon,
+            alamat: `Gudang Logistik BULOG, ${k.kabKotaNama}`,
+            terverifikasi: true,
+          },
+          {
+            id: u("4200", slot * 10 + 2),
+            kopdesId: k.id,
+            kode: `PM-${short}-2602-IDF`,
+            nama: `PT Indofood Distribusi ${k.provinsiNama}`,
+            kontak: k.telepon,
+            alamat: `Depo Distribusi ${kotaRingkas}, ${k.provinsiNama}`,
+            terverifikasi: true,
+          },
+          {
+            id: u("4200", slot * 10 + 3),
+            kopdesId: k.id,
+            kode: `PM-${short}-2603-KTM`,
+            nama: `Kelompok Tani Makmur ${k.desaKelurahan}`,
+            kontak: k.telepon,
+            alamat: `Desa/Kel. ${k.desaKelurahan}, Kec. ${k.kecamatan}`,
+            terverifikasi: true,
+          },
+        );
+
+        let gulaId = "";
+        let gulaJual = 17500;
+        let telurId = "";
+
+        for (const [bIdx, b] of sukamajuBarang.entries()) {
+          const barangId = u("6000", slot * 10 + bIdx + 1);
+          // BR-05: barang teregulasi (HET) wajib terkunci pada harga HET
+          const hargaJual = b.teregulasi
+            ? b.hargaJual
+            : round100(b.hargaJual * (1 + profile.nonHetPct));
+          const hargaBeli = Math.min(hargaJual - 500, round100(b.hargaBeli + profile.beliOffset));
+          const stokAwalNum = Math.max(24, Math.round(Number(b.stokAwal)) + profile.stokBonus);
+
+          if (b.kodeSku === "GLA-003") {
+            gulaId = barangId;
+            gulaJual = hargaJual;
+          } else if (b.kodeSku === "TLR-004") {
+            telurId = barangId;
+          }
+
+          otherBarangValues.push({
+            id: barangId,
+            kopdesId: k.id,
+            kodeSku: b.kodeSku,
+            barcode: b.barcode,
+            nama: b.nama,
+            kategori: b.kategori,
+            satuan: b.satuan,
+            faktorKonversiSatuan: b.faktorKonversiSatuan,
+            hargaBeli,
+            hargaJual,
+            teregulasi: b.teregulasi,
+            kenaPpn: false,
+            tarifPpnPersen: "0.00",
+            stokMinimum: b.stokMinimum,
+            komoditasReferensiId: b.komoditasReferensiId,
+            isQuickSku: b.isQuickSku,
+            aktif: true,
+          });
+
+          otherStokValues.push({
+            barangId,
+            kopdesId: k.id,
+            saldo: `${stokAwalNum}.000`,
+          });
+
+          const pasarRef = provRefs?.[bIdx] ?? { id: b.pasarId, harga: b.pasarHarga };
+          const evalRes = klasifikasiHarga({
+            hargaKopdesAsli: hargaJual,
+            faktorKonversiSatuan: Number(b.faktorKonversiSatuan),
+            teregulasi: b.teregulasi,
+            hargaPasar: pasarRef.harga,
+            hargaAcuan: b.acuanHarga,
+          });
+
+          otherPerbandinganValues.push({
+            id: u("6200", slot * 10 + bIdx + 1),
+            kopdesId: k.id,
+            barangId,
+            komoditasId: b.komoditasReferensiId,
+            tanggal: SEED_DATE,
+            hargaKopdesAsli: hargaJual,
+            hargaKopdesBaku: evalRes.hargaKopdesBaku,
+            hargaPasarId: pasarRef.id,
+            hargaPasar: pasarRef.harga,
+            hargaAcuanId: b.acuanId,
+            hargaAcuan: b.acuanHarga,
+            selisihPasarNominal: evalRes.selisihPasarNominal,
+            selisihPasarPersen:
+              evalRes.selisihPasarPersen !== null ? evalRes.selisihPasarPersen.toFixed(2) : null,
+            selisihAcuanNominal: evalRes.selisihAcuanNominal,
+            selisihAcuanPersen:
+              evalRes.selisihAcuanPersen !== null ? evalRes.selisihAcuanPersen.toFixed(2) : null,
+            statusKewajaran: evalRes.statusKewajaran,
+            isStale: false,
+          });
+        }
+
+        // BR-17: Promo HANYA untuk barang non-HET
+        if (gulaId) {
+          otherPromoValues.push({
+            id: u("6100", slot * 10 + 1),
+            kopdesId: k.id,
+            barangId: gulaId,
+            namaLabel: "GROSIR x3",
+            jenis: "GROSIR_BERTINGKAT",
+            minQty: "3.000",
+            nilai: Math.max(1000, gulaJual - 1500),
+            berlakuMulai: PROMO_START,
+            berlakuSelesai: PROMO_END,
+            dibuatOleh: adminId,
+          });
+        }
+        if (telurId) {
+          otherPromoValues.push({
+            id: u("6100", slot * 10 + 2),
+            kopdesId: k.id,
+            barangId: telurId,
+            namaLabel: "PROMO -2rb",
+            jenis: "DISKON_NOMINAL",
+            minQty: "1.000",
+            nilai: 2000,
+            berlakuMulai: PROMO_START,
+            berlakuSelesai: PROMO_END,
+            dibuatOleh: adminId,
+          });
+        }
+      }
+
+      await db.insert(schema.pemasok).values(otherPemasokValues).onConflictDoNothing();
+      await db.insert(schema.barang).values(otherBarangValues).onConflictDoNothing();
+      await db.insert(schema.stok).values(otherStokValues).onConflictDoNothing();
+      await db.insert(schema.promoBarang).values(otherPromoValues).onConflictDoNothing();
+      await db
+        .insert(schema.perbandinganHarga)
+        .values(otherPerbandinganValues)
+        .onConflictDoNothing();
+
       console.log(
         "[db:seed] Akun demo aktif (sandi default dari SEED_DEMO_PASSWORD): admin, pemerintah_pusat, dinas_jabar, dinas_bandung, pengurus_sukamaju, kasir_siti",
       );

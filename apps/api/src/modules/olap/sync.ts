@@ -12,6 +12,7 @@ import {
 } from "../../lib/clickhouse.ts";
 import { logger } from "../../lib/logger.ts";
 import { calculateAndPersistCompliance, currentPeriodeWib } from "../kepatuhan/service.ts";
+import { ensureClickHouseAnalyticsSchema } from "./schema.ts";
 
 type InternalDb = ReturnType<typeof getInternalRwDb>;
 
@@ -29,9 +30,15 @@ export interface OlapSyncOptions {
 
 export interface OlapSyncCounts {
   kopdes: number;
+  komoditas: number;
+  barang: number;
   harga_harian: number;
   keuangan_bulanan: number;
   penjualan_harian: number;
+  penjualan_item_harian: number;
+  penjualan_jam: number;
+  pembelian_harian: number;
+  pembelian_item_harian: number;
   anomali_events: number;
   anomali_ringkas: number;
   kepatuhan_bulanan: number;
@@ -50,12 +57,224 @@ export interface OlapSyncResult {
 
 const STREAM_NAMES = {
   kopdes: "dim_kopdes",
+  komoditas: "dim_komoditas",
+  barang: "dim_barang",
   harga: "fact_harga_harian",
   keuangan: "fact_keuangan_bulanan",
   penjualan: "fact_penjualan_harian",
+  penjualanItem: "fact_penjualan_item_harian",
+  penjualanJam: "fact_penjualan_jam",
+  pembelian: "fact_pembelian_harian",
+  pembelianItem: "fact_pembelian_item_harian",
   anomali: "fact_anomali",
   kepatuhan: "fact_kepatuhan_bulanan",
 } as const;
+
+export const OLAP_STREAM_TABLES: ReadonlyArray<{
+  stream_name: string;
+  database: "analytics_public" | "analytics_internal";
+  table_name: string;
+  label: string;
+}> = [
+  {
+    stream_name: "dim_kopdes",
+    database: "analytics_internal",
+    table_name: "dim_kopdes",
+    label: "Dimensi Kopdes",
+  },
+  {
+    stream_name: "dim_komoditas",
+    database: "analytics_internal",
+    table_name: "dim_komoditas",
+    label: "Dimensi Komoditas Referensi",
+  },
+  {
+    stream_name: "dim_barang",
+    database: "analytics_internal",
+    table_name: "dim_barang",
+    label: "Dimensi Barang & Stok",
+  },
+  {
+    stream_name: "fact_harga_harian",
+    database: "analytics_public",
+    table_name: "fact_harga_harian",
+    label: "Fakta Harga Harian (Publik)",
+  },
+  {
+    stream_name: "fact_keuangan_bulanan",
+    database: "analytics_internal",
+    table_name: "fact_keuangan_bulanan",
+    label: "Fakta Keuangan & RAB Bulanan",
+  },
+  {
+    stream_name: "fact_penjualan_harian",
+    database: "analytics_internal",
+    table_name: "fact_penjualan_harian",
+    label: "Fakta Penjualan POS Harian",
+  },
+  {
+    stream_name: "fact_penjualan_item_harian",
+    database: "analytics_internal",
+    table_name: "fact_penjualan_item_harian",
+    label: "Fakta Item Penjualan Harian",
+  },
+  {
+    stream_name: "fact_penjualan_jam",
+    database: "analytics_internal",
+    table_name: "fact_penjualan_jam",
+    label: "Fakta Pola Jam Ramai POS",
+  },
+  {
+    stream_name: "fact_pembelian_harian",
+    database: "analytics_internal",
+    table_name: "fact_pembelian_harian",
+    label: "Fakta Pembelian Stok & Pemasok",
+  },
+  {
+    stream_name: "fact_pembelian_item_harian",
+    database: "analytics_internal",
+    table_name: "fact_pembelian_item_harian",
+    label: "Fakta Harga Beli Item Harian",
+  },
+  {
+    stream_name: "fact_anomali",
+    database: "analytics_internal",
+    table_name: "fact_anomali_events",
+    label: "Fakta Anomali (Event & Ringkas)",
+  },
+  {
+    stream_name: "fact_kepatuhan_bulanan",
+    database: "analytics_internal",
+    table_name: "fact_kepatuhan_bulanan",
+    label: "Fakta Kepatuhan BR-19 Bulanan",
+  },
+];
+
+let cachedLastSyncedAt: { value: string | null; expiresAt: number } | null = null;
+let inProcessSyncPromise: Promise<OlapSyncResult> | null = null;
+
+export function isOlapSyncRunningInProcess(): boolean {
+  return inProcessSyncPromise !== null;
+}
+
+export async function getLastOlapSyncedAt(
+  chOpts?: ClickHouseClientOptions,
+): Promise<string | null> {
+  if (!chOpts && cachedLastSyncedAt && Date.now() < cachedLastSyncedAt.expiresAt) {
+    return cachedLastSyncedAt.value;
+  }
+  try {
+    const rows = await queryInternalClickHouse<{ max_ts: string | null }>(
+      "SELECT toString(max(updated_at)) AS max_ts FROM analytics_internal.etl_watermarks",
+      {},
+      chOpts,
+    );
+    const parsed = parseChUtcTimestamp(rows[0]?.max_ts);
+    // ClickHouse max() pada tabel kosong mengembalikan epoch 1970-01-01
+    const iso = parsed && parsed.getTime() > 86_400_000 ? parsed.toISOString() : null;
+    if (!chOpts) {
+      cachedLastSyncedAt = { value: iso, expiresAt: Date.now() + 5_000 };
+    }
+    return iso;
+  } catch {
+    return null;
+  }
+}
+
+export interface OlapStreamStatusRow {
+  stream_name: string;
+  database: "analytics_public" | "analytics_internal";
+  table_name: string;
+  label: string;
+  last_watermark: string | null;
+  rows_last_synced: number;
+  updated_at: string | null;
+  stored_rows: number;
+}
+
+export async function loadOlapStreamStatuses(
+  chOpts?: ClickHouseClientOptions,
+): Promise<OlapStreamStatusRow[]> {
+  await ensureClickHouseAnalyticsSchema(chOpts);
+
+  const [wmRows, partRows] = await Promise.all([
+    queryInternalClickHouse<{
+      stream_name: string;
+      last_watermark: string;
+      rows_synced: string | number;
+      updated_at: string;
+    }>(
+      `
+      SELECT
+        stream_name,
+        toString(argMax(last_watermark, updated_at)) AS last_watermark,
+        argMax(rows_synced, updated_at) AS rows_synced,
+        toString(max(updated_at)) AS updated_at
+      FROM analytics_internal.etl_watermarks
+      GROUP BY stream_name
+      `,
+      {},
+      chOpts,
+    ),
+    queryInternalClickHouse<{
+      database: string;
+      table: string;
+      rows: string | number;
+    }>(
+      `
+      SELECT
+        database,
+        table,
+        sum(rows) AS rows
+      FROM system.parts
+      WHERE active = 1
+        AND database IN ('analytics_public', 'analytics_internal')
+      GROUP BY database, table
+      `,
+      {},
+      chOpts,
+    ),
+  ]);
+
+  const wmMap = new Map(wmRows.map((r) => [r.stream_name, r]));
+  const partMap = new Map(partRows.map((r) => [`${r.database}.${r.table}`, Number(r.rows ?? 0)]));
+
+  return OLAP_STREAM_TABLES.map((meta) => {
+    const wm = wmMap.get(meta.stream_name);
+    const parsedWm = parseChUtcTimestamp(wm?.last_watermark);
+    const parsedUpd = parseChUtcTimestamp(wm?.updated_at);
+    return {
+      ...meta,
+      last_watermark: parsedWm && parsedWm.getTime() > 86_400_000 ? parsedWm.toISOString() : null,
+      rows_last_synced: wm ? Number(wm.rows_synced ?? 0) : 0,
+      updated_at: parsedUpd && parsedUpd.getTime() > 86_400_000 ? parsedUpd.toISOString() : null,
+      stored_rows: partMap.get(`${meta.database}.${meta.table_name}`) ?? 0,
+    };
+  });
+}
+
+/**
+ * Menjalankan sinkronisasi OLAP secara single-flight dalam proses API agar
+ * trigger manual & auto-sync simulator tidak saling bertabrakan.
+ */
+export async function runOlapSyncSingleFlight(
+  db: InternalDb,
+  options?: OlapSyncOptions,
+): Promise<{ skipped: boolean; result: OlapSyncResult | null }> {
+  if (inProcessSyncPromise) {
+    return { skipped: true, result: null };
+  }
+  const p = syncPostgresToClickHouse(db, options);
+  inProcessSyncPromise = p;
+  try {
+    const result = await p;
+    return { skipped: false, result };
+  } finally {
+    if (inProcessSyncPromise === p) {
+      inProcessSyncPromise = null;
+    }
+  }
+}
 
 const WATERMARK_OVERLAP_MS = 5_000;
 const EPOCH_DATE = new Date(0);
@@ -171,15 +390,24 @@ export async function syncPostgresToClickHouse(
 
   const counts: OlapSyncCounts = {
     kopdes: 0,
+    komoditas: 0,
+    barang: 0,
     harga_harian: 0,
     keuangan_bulanan: 0,
     penjualan_harian: 0,
+    penjualan_item_harian: 0,
+    penjualan_jam: 0,
+    pembelian_harian: 0,
+    pembelian_item_harian: 0,
     anomali_events: 0,
     anomali_ringkas: 0,
     kepatuhan_bulanan: 0,
   };
 
   try {
+    // Pastikan tabel analitik tambahan sudah ada (idempoten pada volume lama)
+    await ensureClickHouseAnalyticsSchema(chOpts);
+
     if (isFull) {
       await Promise.all([
         execClickHouseCommand(
@@ -187,12 +415,30 @@ export async function syncPostgresToClickHouse(
           chOpts,
         ),
         execClickHouseCommand("TRUNCATE TABLE IF EXISTS analytics_internal.dim_kopdes", chOpts),
+        execClickHouseCommand("TRUNCATE TABLE IF EXISTS analytics_internal.dim_komoditas", chOpts),
+        execClickHouseCommand("TRUNCATE TABLE IF EXISTS analytics_internal.dim_barang", chOpts),
         execClickHouseCommand(
           "TRUNCATE TABLE IF EXISTS analytics_internal.fact_keuangan_bulanan",
           chOpts,
         ),
         execClickHouseCommand(
           "TRUNCATE TABLE IF EXISTS analytics_internal.fact_penjualan_harian",
+          chOpts,
+        ),
+        execClickHouseCommand(
+          "TRUNCATE TABLE IF EXISTS analytics_internal.fact_penjualan_item_harian",
+          chOpts,
+        ),
+        execClickHouseCommand(
+          "TRUNCATE TABLE IF EXISTS analytics_internal.fact_penjualan_jam",
+          chOpts,
+        ),
+        execClickHouseCommand(
+          "TRUNCATE TABLE IF EXISTS analytics_internal.fact_pembelian_harian",
+          chOpts,
+        ),
+        execClickHouseCommand(
+          "TRUNCATE TABLE IF EXISTS analytics_internal.fact_pembelian_item_harian",
           chOpts,
         ),
         execClickHouseCommand(
@@ -249,6 +495,105 @@ export async function syncPostgresToClickHouse(
           status: k.status,
           updated_at: toClickHouseDateTime64(k.updatedAt),
         })),
+        chOpts,
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // 1b. dim_komoditas & dim_barang (termasuk saldo stok terkini)
+    // -------------------------------------------------------------------------
+    const sinceKomoditas = getEffectiveSince(wmMap, STREAM_NAMES.komoditas, isFull);
+    const komRows = await db
+      .select({
+        id: schema.komoditasReferensi.id,
+        kode: schema.komoditasReferensi.kode,
+        namaBaku: schema.komoditasReferensi.namaBaku,
+        kategori: schema.komoditasReferensi.kategori,
+        satuanBaku: schema.komoditasReferensi.satuanBaku,
+        isTeregulasi: schema.komoditasReferensi.isKomoditasTeregulasiDefault,
+        aktif: schema.komoditasReferensi.aktif,
+        updatedAt: schema.komoditasReferensi.updatedAt,
+      })
+      .from(schema.komoditasReferensi)
+      .where(isFull ? undefined : gte(schema.komoditasReferensi.updatedAt, sinceKomoditas));
+
+    if (komRows.length > 0) {
+      counts.komoditas = await insertClickHouseRows(
+        "analytics_internal.dim_komoditas",
+        komRows.map((km) => ({
+          komoditas_id: km.id,
+          kode: km.kode,
+          nama_baku: km.namaBaku,
+          kategori: km.kategori,
+          satuan_baku: km.satuanBaku,
+          is_teregulasi: km.isTeregulasi ? 1 : 0,
+          aktif: km.aktif ? 1 : 0,
+          updated_at: toClickHouseDateTime64(km.updatedAt),
+        })),
+        chOpts,
+      );
+    }
+
+    const sinceBarang = getEffectiveSince(wmMap, STREAM_NAMES.barang, isFull);
+    const brgRows = await db
+      .select({
+        id: schema.barang.id,
+        kopdesId: schema.barang.kopdesId,
+        komoditasId: schema.barang.komoditasReferensiId,
+        kodeSku: schema.barang.kodeSku,
+        nama: schema.barang.nama,
+        kategori: schema.barang.kategori,
+        satuan: schema.barang.satuan,
+        hargaBeli: schema.barang.hargaBeli,
+        hargaJual: schema.barang.hargaJual,
+        teregulasi: schema.barang.teregulasi,
+        aktif: schema.barang.aktif,
+        stokMinimum: schema.barang.stokMinimum,
+        stokSaldo: schema.stok.saldo,
+        barangUpdatedAt: schema.barang.updatedAt,
+        stokUpdatedAt: schema.stok.updatedAt,
+      })
+      .from(schema.barang)
+      .leftJoin(schema.stok, eq(schema.barang.id, schema.stok.barangId))
+      .where(
+        isFull
+          ? undefined
+          : or(gte(schema.barang.updatedAt, sinceBarang), gte(schema.stok.updatedAt, sinceBarang)),
+      );
+
+    if (brgRows.length > 0) {
+      const chBarangRows = brgRows
+        .map((b) => {
+          const k = kopdesMap.get(b.kopdesId);
+          if (!k) return null;
+          const versionDt =
+            b.stokUpdatedAt && b.stokUpdatedAt > b.barangUpdatedAt
+              ? b.stokUpdatedAt
+              : b.barangUpdatedAt;
+          return {
+            barang_id: b.id,
+            kopdes_id: b.kopdesId,
+            provinsi_kode: k.provinsiKode,
+            kab_kota_kode: k.kabKotaKode,
+            komoditas_id: b.komoditasId ?? null,
+            kode_sku: b.kodeSku,
+            nama: b.nama,
+            kategori: b.kategori,
+            satuan: b.satuan,
+            harga_beli: Number(b.hargaBeli),
+            harga_jual: Number(b.hargaJual),
+            teregulasi: b.teregulasi ? 1 : 0,
+            aktif: b.aktif ? 1 : 0,
+            stok_saldo: Number(b.stokSaldo ?? 0),
+            stok_minimum: Number(b.stokMinimum ?? 0),
+            updated_at: toClickHouseDateTime64(versionDt),
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+
+      counts.barang = await insertClickHouseRows(
+        "analytics_internal.dim_barang",
+        chBarangRows,
         chOpts,
       );
     }
@@ -642,6 +987,465 @@ export async function syncPostgresToClickHouse(
         penjRows,
         chOpts,
       );
+
+      // -----------------------------------------------------------------------
+      // 4b. analytics_internal.fact_penjualan_item_harian (hanya status NORMAL)
+      // -----------------------------------------------------------------------
+      const itemAgg = await db
+        .select({
+          kopdesId: schema.transaksiPenjualan.kopdesId,
+          tanggal: sql<string>`to_char(${schema.transaksiPenjualan.waktuTransaksi} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`,
+          barangId: schema.detailPenjualan.barangId,
+          komoditasId: schema.barang.komoditasReferensiId,
+          kodeSku: sql<string>`MAX(${schema.detailPenjualan.kodeSkuSnapshot})`,
+          namaBarang: sql<string>`MAX(${schema.detailPenjualan.namaBarangSnapshot})`,
+          kategori: schema.barang.kategori,
+          satuan: sql<string>`MAX(${schema.detailPenjualan.satuanSnapshot})`,
+          teregulasi: sql<boolean>`BOOL_OR(${schema.detailPenjualan.teregulasiSnapshot})`,
+          qtyTerjual: sql<number>`COALESCE(SUM(${schema.detailPenjualan.jumlah}), 0)`,
+          omzetNeto: sql<number>`COALESCE(SUM(${schema.detailPenjualan.subtotal}), 0)`,
+          omzetPromo: sql<number>`COALESCE(SUM(CASE WHEN ${schema.detailPenjualan.promoId} IS NOT NULL OR ${schema.detailPenjualan.diskonSatuan} > 0 THEN ${schema.detailPenjualan.subtotal} ELSE 0 END), 0)`,
+          totalDiskon: sql<number>`COALESCE(SUM(ROUND(${schema.detailPenjualan.diskonSatuan} * ${schema.detailPenjualan.jumlah})), 0)`,
+          jumlahTrxItem: sql<number>`COUNT(*)`,
+          jumlahTrxPromo: sql<number>`COUNT(*) FILTER (WHERE ${schema.detailPenjualan.promoId} IS NOT NULL OR ${schema.detailPenjualan.diskonSatuan} > 0)`,
+        })
+        .from(schema.detailPenjualan)
+        .innerJoin(
+          schema.transaksiPenjualan,
+          eq(schema.detailPenjualan.transaksiId, schema.transaksiPenjualan.id),
+        )
+        .innerJoin(schema.barang, eq(schema.detailPenjualan.barangId, schema.barang.id))
+        .where(
+          and(
+            eq(schema.transaksiPenjualan.status, "NORMAL"),
+            inArray(schema.transaksiPenjualan.kopdesId, penjKopdesIds),
+            sql`to_char(${schema.transaksiPenjualan.waktuTransaksi} AT TIME ZONE 'UTC', 'YYYY-MM-DD') IN (${sql.join(
+              penjDates.map((d) => sql`${d}`),
+              sql`, `,
+            )})`,
+          ),
+        )
+        .groupBy(
+          schema.transaksiPenjualan.kopdesId,
+          sql`to_char(${schema.transaksiPenjualan.waktuTransaksi} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`,
+          schema.detailPenjualan.barangId,
+          schema.barang.komoditasReferensiId,
+          schema.barang.kategori,
+        );
+
+      const itemBucketMap = new Map<string, Record<string, unknown>>();
+      for (const r of itemAgg) {
+        if (!allowedSet.has(`${r.kopdesId}|${r.tanggal}`)) continue;
+        const k = kopdesMap.get(r.kopdesId);
+        if (!k) continue;
+        itemBucketMap.set(`${r.kopdesId}|${r.tanggal}|${r.barangId}`, {
+          provinsi_kode: k.provinsiKode,
+          kab_kota_kode: k.kabKotaKode,
+          kopdes_id: r.kopdesId,
+          tanggal: r.tanggal,
+          barang_id: r.barangId,
+          komoditas_id: r.komoditasId ?? null,
+          kode_sku: r.kodeSku,
+          nama_barang: r.namaBarang,
+          kategori: r.kategori,
+          satuan: r.satuan,
+          teregulasi: r.teregulasi ? 1 : 0,
+          qty_terjual: Number(r.qtyTerjual ?? 0),
+          omzet_neto: Math.round(Number(r.omzetNeto ?? 0)),
+          omzet_promo: Math.round(Number(r.omzetPromo ?? 0)),
+          total_diskon: Math.round(Number(r.totalDiskon ?? 0)),
+          jumlah_trx_item: Number(r.jumlahTrxItem ?? 0),
+          jumlah_trx_promo: Number(r.jumlahTrxPromo ?? 0),
+          updated_at: syncStampCh,
+        });
+      }
+
+      // Pada mode incremental, nol-kan item lama yang seluruh transaksinya di-VOID
+      if (!isFull) {
+        const existingItems = await queryInternalClickHouse<{
+          kopdes_id_str: string;
+          tanggal_str: string;
+          barang_id_str: string;
+          latest_sku: string;
+          latest_nama: string;
+          latest_kategori: string;
+          latest_satuan: string;
+          latest_komoditas: string | null;
+          latest_teregulasi: number;
+          latest_qty: string | number;
+        }>(
+          `
+          SELECT
+            toString(kopdes_id) AS kopdes_id_str,
+            toString(tanggal) AS tanggal_str,
+            toString(barang_id) AS barang_id_str,
+            argMax(kode_sku, updated_at) AS latest_sku,
+            argMax(nama_barang, updated_at) AS latest_nama,
+            argMax(kategori, updated_at) AS latest_kategori,
+            argMax(satuan, updated_at) AS latest_satuan,
+            argMax(komoditas_id, updated_at) AS latest_komoditas,
+            argMax(teregulasi, updated_at) AS latest_teregulasi,
+            argMax(qty_terjual, updated_at) AS latest_qty
+          FROM analytics_internal.fact_penjualan_item_harian
+          WHERE kopdes_id IN {kopdesIds:Array(UUID)}
+            AND toString(tanggal) IN {dates:Array(String)}
+          GROUP BY kopdes_id, tanggal, barang_id
+          HAVING latest_qty > 0
+          `,
+          { kopdesIds: penjKopdesIds, dates: penjDates },
+          chOpts,
+        );
+        for (const old of existingItems) {
+          if (!allowedSet.has(`${old.kopdes_id_str}|${old.tanggal_str}`)) continue;
+          const key = `${old.kopdes_id_str}|${old.tanggal_str}|${old.barang_id_str}`;
+          if (!itemBucketMap.has(key)) {
+            const k = kopdesMap.get(old.kopdes_id_str);
+            if (!k) continue;
+            itemBucketMap.set(key, {
+              provinsi_kode: k.provinsiKode,
+              kab_kota_kode: k.kabKotaKode,
+              kopdes_id: old.kopdes_id_str,
+              tanggal: old.tanggal_str,
+              barang_id: old.barang_id_str,
+              komoditas_id: old.latest_komoditas ?? null,
+              kode_sku: old.latest_sku,
+              nama_barang: old.latest_nama,
+              kategori: old.latest_kategori,
+              satuan: old.latest_satuan,
+              teregulasi: Number(old.latest_teregulasi ?? 0),
+              qty_terjual: 0,
+              omzet_neto: 0,
+              omzet_promo: 0,
+              total_diskon: 0,
+              jumlah_trx_item: 0,
+              jumlah_trx_promo: 0,
+              updated_at: syncStampCh,
+            });
+          }
+        }
+      }
+
+      counts.penjualan_item_harian = await insertClickHouseRows(
+        "analytics_internal.fact_penjualan_item_harian",
+        [...itemBucketMap.values()],
+        chOpts,
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // 4c. analytics_internal.fact_penjualan_jam (zona waktu lokal Kopdes!)
+    // -------------------------------------------------------------------------
+    const sinceJam = getEffectiveSince(wmMap, STREAM_NAMES.penjualanJam, isFull);
+    const affectedJamSlices = await db
+      .selectDistinct({
+        kopdesId: schema.transaksiPenjualan.kopdesId,
+        tanggal: sql<string>`to_char(${schema.transaksiPenjualan.waktuTransaksi} AT TIME ZONE ${schema.kopdes.zonaWaktu}::text, 'YYYY-MM-DD')`,
+      })
+      .from(schema.transaksiPenjualan)
+      .innerJoin(schema.kopdes, eq(schema.transaksiPenjualan.kopdesId, schema.kopdes.id))
+      .where(
+        isFull
+          ? undefined
+          : or(
+              gte(schema.transaksiPenjualan.syncedAt, sinceJam),
+              gte(schema.transaksiPenjualan.voidWaktu, sinceJam),
+            ),
+      );
+
+    if (affectedJamSlices.length > 0) {
+      const jamKopdesIds = [...new Set(affectedJamSlices.map((s) => s.kopdesId))];
+      const jamDates = [...new Set(affectedJamSlices.map((s) => s.tanggal))];
+      const jamAllowed = new Set(affectedJamSlices.map((s) => `${s.kopdesId}|${s.tanggal}`));
+
+      const jamAgg = await db
+        .select({
+          kopdesId: schema.transaksiPenjualan.kopdesId,
+          tanggal: sql<string>`to_char(${schema.transaksiPenjualan.waktuTransaksi} AT TIME ZONE ${schema.kopdes.zonaWaktu}::text, 'YYYY-MM-DD')`,
+          hariMinggu: sql<number>`EXTRACT(DOW FROM (${schema.transaksiPenjualan.waktuTransaksi} AT TIME ZONE ${schema.kopdes.zonaWaktu}::text))::int`,
+          jamLokal: sql<number>`EXTRACT(HOUR FROM (${schema.transaksiPenjualan.waktuTransaksi} AT TIME ZONE ${schema.kopdes.zonaWaktu}::text))::int`,
+          jumlahTrx: sql<number>`COUNT(*)`,
+          omzetNeto: sql<number>`COALESCE(SUM(${schema.transaksiPenjualan.total}), 0)`,
+        })
+        .from(schema.transaksiPenjualan)
+        .innerJoin(schema.kopdes, eq(schema.transaksiPenjualan.kopdesId, schema.kopdes.id))
+        .where(
+          and(
+            eq(schema.transaksiPenjualan.status, "NORMAL"),
+            inArray(schema.transaksiPenjualan.kopdesId, jamKopdesIds),
+            sql`to_char(${schema.transaksiPenjualan.waktuTransaksi} AT TIME ZONE ${schema.kopdes.zonaWaktu}::text, 'YYYY-MM-DD') IN (${sql.join(
+              jamDates.map((d) => sql`${d}`),
+              sql`, `,
+            )})`,
+          ),
+        )
+        .groupBy(
+          schema.transaksiPenjualan.kopdesId,
+          sql`to_char(${schema.transaksiPenjualan.waktuTransaksi} AT TIME ZONE ${schema.kopdes.zonaWaktu}::text, 'YYYY-MM-DD')`,
+          sql`EXTRACT(DOW FROM (${schema.transaksiPenjualan.waktuTransaksi} AT TIME ZONE ${schema.kopdes.zonaWaktu}::text))::int`,
+          sql`EXTRACT(HOUR FROM (${schema.transaksiPenjualan.waktuTransaksi} AT TIME ZONE ${schema.kopdes.zonaWaktu}::text))::int`,
+        );
+
+      const jamBucketMap = new Map<string, Record<string, unknown>>();
+      for (const r of jamAgg) {
+        if (!jamAllowed.has(`${r.kopdesId}|${r.tanggal}`)) continue;
+        const k = kopdesMap.get(r.kopdesId);
+        if (!k) continue;
+        jamBucketMap.set(`${r.kopdesId}|${r.tanggal}|${r.jamLokal}`, {
+          provinsi_kode: k.provinsiKode,
+          kab_kota_kode: k.kabKotaKode,
+          kopdes_id: r.kopdesId,
+          tanggal: r.tanggal,
+          hari_minggu: Number(r.hariMinggu),
+          jam_lokal: Number(r.jamLokal),
+          jumlah_trx: Number(r.jumlahTrx),
+          omzet_neto: Math.round(Number(r.omzetNeto ?? 0)),
+          updated_at: syncStampCh,
+        });
+      }
+
+      if (!isFull) {
+        const existingJam = await queryInternalClickHouse<{
+          kopdes_id_str: string;
+          tanggal_str: string;
+          hari_minggu: number;
+          jam_lokal: number;
+          latest_trx: string | number;
+        }>(
+          `
+          SELECT
+            toString(kopdes_id) AS kopdes_id_str,
+            toString(tanggal) AS tanggal_str,
+            argMax(hari_minggu, updated_at) AS hari_minggu,
+            jam_lokal,
+            argMax(jumlah_trx, updated_at) AS latest_trx
+          FROM analytics_internal.fact_penjualan_jam
+          WHERE kopdes_id IN {kopdesIds:Array(UUID)}
+            AND toString(tanggal) IN {dates:Array(String)}
+          GROUP BY kopdes_id, tanggal, jam_lokal
+          HAVING latest_trx > 0
+          `,
+          { kopdesIds: jamKopdesIds, dates: jamDates },
+          chOpts,
+        );
+        for (const old of existingJam) {
+          if (!jamAllowed.has(`${old.kopdes_id_str}|${old.tanggal_str}`)) continue;
+          const key = `${old.kopdes_id_str}|${old.tanggal_str}|${old.jam_lokal}`;
+          if (!jamBucketMap.has(key)) {
+            const k = kopdesMap.get(old.kopdes_id_str);
+            if (!k) continue;
+            jamBucketMap.set(key, {
+              provinsi_kode: k.provinsiKode,
+              kab_kota_kode: k.kabKotaKode,
+              kopdes_id: old.kopdes_id_str,
+              tanggal: old.tanggal_str,
+              hari_minggu: Number(old.hari_minggu),
+              jam_lokal: Number(old.jam_lokal),
+              jumlah_trx: 0,
+              omzet_neto: 0,
+              updated_at: syncStampCh,
+            });
+          }
+        }
+      }
+
+      counts.penjualan_jam = await insertClickHouseRows(
+        "analytics_internal.fact_penjualan_jam",
+        [...jamBucketMap.values()],
+        chOpts,
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // 4d. analytics_internal.fact_pembelian_harian & fact_pembelian_item_harian
+    // -------------------------------------------------------------------------
+    const sincePemb = getEffectiveSince(wmMap, STREAM_NAMES.pembelian, isFull);
+    const affectedPembSlices = await db
+      .selectDistinct({
+        kopdesId: schema.pembelian.kopdesId,
+        tanggal: sql<string>`to_char(${schema.pembelian.waktuPembelian} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`,
+      })
+      .from(schema.pembelian)
+      .innerJoin(schema.pemasok, eq(schema.pembelian.pemasokId, schema.pemasok.id))
+      .where(
+        isFull
+          ? undefined
+          : or(gte(schema.pembelian.syncedAt, sincePemb), gte(schema.pemasok.updatedAt, sincePemb)),
+      );
+
+    if (affectedPembSlices.length > 0) {
+      const pembKopdesIds = [...new Set(affectedPembSlices.map((s) => s.kopdesId))];
+      const pembDates = [...new Set(affectedPembSlices.map((s) => s.tanggal))];
+      const pembAllowed = new Set(affectedPembSlices.map((s) => `${s.kopdesId}|${s.tanggal}`));
+
+      const [pembAgg, pembItemMetrics, pembItemAgg] = await Promise.all([
+        db
+          .select({
+            kopdesId: schema.pembelian.kopdesId,
+            tanggal: sql<string>`to_char(${schema.pembelian.waktuPembelian} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`,
+            pemasokId: schema.pembelian.pemasokId,
+            pemasokNama: schema.pemasok.nama,
+            sumberBayar: schema.pembelian.sumberBayar,
+            jumlahPo: sql<number>`COUNT(*)`,
+            totalPembelian: sql<number>`COALESCE(SUM(${schema.pembelian.total}), 0)`,
+            jumlahTanpaBukti: sql<number>`COUNT(*) FILTER (WHERE ${schema.pembelian.statusBukti} = 'TANPA_BUKTI')`,
+          })
+          .from(schema.pembelian)
+          .innerJoin(schema.pemasok, eq(schema.pembelian.pemasokId, schema.pemasok.id))
+          .where(
+            and(
+              inArray(schema.pembelian.kopdesId, pembKopdesIds),
+              sql`to_char(${schema.pembelian.waktuPembelian} AT TIME ZONE 'UTC', 'YYYY-MM-DD') IN (${sql.join(
+                pembDates.map((d) => sql`${d}`),
+                sql`, `,
+              )})`,
+            ),
+          )
+          .groupBy(
+            schema.pembelian.kopdesId,
+            sql`to_char(${schema.pembelian.waktuPembelian} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`,
+            schema.pembelian.pemasokId,
+            schema.pemasok.nama,
+            schema.pembelian.sumberBayar,
+          ),
+        db
+          .select({
+            kopdesId: schema.pembelian.kopdesId,
+            tanggal: sql<string>`to_char(${schema.pembelian.waktuPembelian} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`,
+            pemasokId: schema.pembelian.pemasokId,
+            sumberBayar: schema.pembelian.sumberBayar,
+            jumlahItem: sql<number>`COUNT(${schema.detailPembelian.id})`,
+            jumlahMarginTipis: sql<number>`COUNT(*) FILTER (WHERE ${schema.detailPembelian.isMarginTipis} = true)`,
+          })
+          .from(schema.detailPembelian)
+          .innerJoin(schema.pembelian, eq(schema.detailPembelian.pembelianId, schema.pembelian.id))
+          .where(
+            and(
+              inArray(schema.pembelian.kopdesId, pembKopdesIds),
+              sql`to_char(${schema.pembelian.waktuPembelian} AT TIME ZONE 'UTC', 'YYYY-MM-DD') IN (${sql.join(
+                pembDates.map((d) => sql`${d}`),
+                sql`, `,
+              )})`,
+            ),
+          )
+          .groupBy(
+            schema.pembelian.kopdesId,
+            sql`to_char(${schema.pembelian.waktuPembelian} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`,
+            schema.pembelian.pemasokId,
+            schema.pembelian.sumberBayar,
+          ),
+        db
+          .select({
+            kopdesId: schema.pembelian.kopdesId,
+            tanggal: sql<string>`to_char(${schema.pembelian.waktuPembelian} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`,
+            barangId: schema.detailPembelian.barangId,
+            namaBarang: schema.barang.nama,
+            kategori: schema.barang.kategori,
+            satuan: schema.barang.satuan,
+            qtyDibeli: sql<number>`COALESCE(SUM(${schema.detailPembelian.jumlah}), 0)`,
+            totalPembelian: sql<number>`COALESCE(SUM(${schema.detailPembelian.subtotal}), 0)`,
+            hargaBeliMin: sql<number>`MIN(${schema.detailPembelian.hargaBeliSatuan})`,
+            hargaBeliMax: sql<number>`MAX(${schema.detailPembelian.hargaBeliSatuan})`,
+            hargaBeliAvg: sql<number>`ROUND(AVG(${schema.detailPembelian.hargaBeliSatuan}))`,
+            hargaJualAkhir: sql<number>`MAX(${schema.detailPembelian.hargaJualSaatItu})`,
+            jumlahMarginTipis: sql<number>`COUNT(*) FILTER (WHERE ${schema.detailPembelian.isMarginTipis} = true)`,
+            jumlahBaris: sql<number>`COUNT(*)`,
+          })
+          .from(schema.detailPembelian)
+          .innerJoin(schema.pembelian, eq(schema.detailPembelian.pembelianId, schema.pembelian.id))
+          .innerJoin(schema.barang, eq(schema.detailPembelian.barangId, schema.barang.id))
+          .where(
+            and(
+              inArray(schema.pembelian.kopdesId, pembKopdesIds),
+              sql`to_char(${schema.pembelian.waktuPembelian} AT TIME ZONE 'UTC', 'YYYY-MM-DD') IN (${sql.join(
+                pembDates.map((d) => sql`${d}`),
+                sql`, `,
+              )})`,
+            ),
+          )
+          .groupBy(
+            schema.pembelian.kopdesId,
+            sql`to_char(${schema.pembelian.waktuPembelian} AT TIME ZONE 'UTC', 'YYYY-MM-DD')`,
+            schema.detailPembelian.barangId,
+            schema.barang.nama,
+            schema.barang.kategori,
+            schema.barang.satuan,
+          ),
+      ]);
+
+      const metricsMap = new Map(
+        pembItemMetrics.map((m) => [
+          `${m.kopdesId}|${m.tanggal}|${m.pemasokId}|${m.sumberBayar}`,
+          {
+            jumlahItem: Number(m.jumlahItem ?? 0),
+            jumlahMarginTipis: Number(m.jumlahMarginTipis ?? 0),
+          },
+        ]),
+      );
+
+      const chPembRows = pembAgg
+        .filter((r) => pembAllowed.has(`${r.kopdesId}|${r.tanggal}`))
+        .map((r) => {
+          const k = kopdesMap.get(r.kopdesId);
+          if (!k) return null;
+          const m = metricsMap.get(
+            `${r.kopdesId}|${r.tanggal}|${r.pemasokId}|${r.sumberBayar}`,
+          ) ?? {
+            jumlahItem: 0,
+            jumlahMarginTipis: 0,
+          };
+          return {
+            provinsi_kode: k.provinsiKode,
+            kab_kota_kode: k.kabKotaKode,
+            kopdes_id: r.kopdesId,
+            tanggal: r.tanggal,
+            pemasok_id: r.pemasokId,
+            pemasok_nama: r.pemasokNama,
+            sumber_bayar: r.sumberBayar,
+            jumlah_po: Number(r.jumlahPo ?? 0),
+            total_pembelian: Math.round(Number(r.totalPembelian ?? 0)),
+            jumlah_item: m.jumlahItem,
+            jumlah_margin_tipis: m.jumlahMarginTipis,
+            jumlah_tanpa_bukti: Number(r.jumlahTanpaBukti ?? 0),
+            updated_at: syncStampCh,
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+
+      const chPembItemRows = pembItemAgg
+        .filter((r) => pembAllowed.has(`${r.kopdesId}|${r.tanggal}`))
+        .map((r) => {
+          const k = kopdesMap.get(r.kopdesId);
+          if (!k) return null;
+          return {
+            provinsi_kode: k.provinsiKode,
+            kab_kota_kode: k.kabKotaKode,
+            kopdes_id: r.kopdesId,
+            tanggal: r.tanggal,
+            barang_id: r.barangId,
+            nama_barang: r.namaBarang,
+            kategori: r.kategori,
+            satuan: r.satuan,
+            qty_dibeli: Number(r.qtyDibeli ?? 0),
+            total_pembelian: Math.round(Number(r.totalPembelian ?? 0)),
+            harga_beli_min: Math.round(Number(r.hargaBeliMin ?? 0)),
+            harga_beli_max: Math.round(Number(r.hargaBeliMax ?? 0)),
+            harga_beli_avg: Math.round(Number(r.hargaBeliAvg ?? 0)),
+            harga_jual_akhir: Math.round(Number(r.hargaJualAkhir ?? 0)),
+            jumlah_margin_tipis: Number(r.jumlahMarginTipis ?? 0),
+            jumlah_baris: Number(r.jumlahBaris ?? 0),
+            updated_at: syncStampCh,
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+
+      [counts.pembelian_harian, counts.pembelian_item_harian] = await Promise.all([
+        insertClickHouseRows("analytics_internal.fact_pembelian_harian", chPembRows, chOpts),
+        insertClickHouseRows(
+          "analytics_internal.fact_pembelian_item_harian",
+          chPembItemRows,
+          chOpts,
+        ),
+      ]);
     }
 
     // -------------------------------------------------------------------------
@@ -876,10 +1680,13 @@ export async function syncPostgresToClickHouse(
       );
     }
 
-    // Simpan watermark terbaru untuk seluruh stream
+    // Simpan watermark terbaru untuk seluruh 12 stream
+    const watermarkNow = new Date();
     await saveWatermarks(
       [
         { streamName: STREAM_NAMES.kopdes, watermark: syncStamp, rowsSynced: counts.kopdes },
+        { streamName: STREAM_NAMES.komoditas, watermark: syncStamp, rowsSynced: counts.komoditas },
+        { streamName: STREAM_NAMES.barang, watermark: syncStamp, rowsSynced: counts.barang },
         { streamName: STREAM_NAMES.harga, watermark: syncStamp, rowsSynced: counts.harga_harian },
         {
           streamName: STREAM_NAMES.keuangan,
@@ -892,6 +1699,26 @@ export async function syncPostgresToClickHouse(
           rowsSynced: counts.penjualan_harian,
         },
         {
+          streamName: STREAM_NAMES.penjualanItem,
+          watermark: syncStamp,
+          rowsSynced: counts.penjualan_item_harian,
+        },
+        {
+          streamName: STREAM_NAMES.penjualanJam,
+          watermark: syncStamp,
+          rowsSynced: counts.penjualan_jam,
+        },
+        {
+          streamName: STREAM_NAMES.pembelian,
+          watermark: syncStamp,
+          rowsSynced: counts.pembelian_harian,
+        },
+        {
+          streamName: STREAM_NAMES.pembelianItem,
+          watermark: syncStamp,
+          rowsSynced: counts.pembelian_item_harian,
+        },
+        {
           streamName: STREAM_NAMES.anomali,
           watermark: syncStamp,
           rowsSynced: counts.anomali_events + counts.anomali_ringkas,
@@ -902,17 +1729,26 @@ export async function syncPostgresToClickHouse(
           rowsSynced: counts.kepatuhan_bulanan,
         },
       ],
-      new Date(),
+      watermarkNow,
       chOpts,
     );
+    if (!chOpts) {
+      cachedLastSyncedAt = { value: watermarkNow.toISOString(), expiresAt: Date.now() + 5_000 };
+    }
 
     const finishedDate = new Date();
     const durationMs = Math.round(performance.now() - startedMs);
     const totalRows =
       counts.kopdes +
+      counts.komoditas +
+      counts.barang +
       counts.harga_harian +
       counts.keuangan_bulanan +
       counts.penjualan_harian +
+      counts.penjualan_item_harian +
+      counts.penjualan_jam +
+      counts.pembelian_harian +
+      counts.pembelian_item_harian +
       counts.anomali_events +
       counts.anomali_ringkas +
       counts.kepatuhan_bulanan;
